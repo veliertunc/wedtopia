@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import type { LiveRental } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
-import { serviceKind, stockUnit } from "@acme/api/weddings/marketplace";
+import { availabilityText, serviceKind } from "@acme/api/weddings/marketplace";
 
 import { addToCart } from "../_lib/cart-store";
 import { useSavedPlan } from "../_lib/saved-plan";
@@ -177,9 +177,7 @@ export default function AddToCartForm({
             ? "Checking availability…"
             : units === null
               ? "Availability could not be checked. It is checked again at checkout."
-              : units === 0
-                ? "Fully booked on this date. Please choose another."
-                : `${units} ${stockUnit(listing.category)} available on ${day}.`}
+              : `${availabilityText(listing.category, units)}.`}
       </p>
       <p>
         {kind === "deal" ? (

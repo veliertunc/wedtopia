@@ -320,3 +320,23 @@
     font-size: 10px;
   }
 }
+/* The planner hides its header links on phones; here they are the only way around. */
+.wm-page .w-header nav > a {
+  display: inline-block;
+}
+@media (max-width: 550px) {
+  .wm-page .w-header {
+    height: auto;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+  }
+  .wm-page .w-header nav {
+    gap: 20px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .wm-page .w-header nav > a {
+    padding: 10px 0;
+  }
+}

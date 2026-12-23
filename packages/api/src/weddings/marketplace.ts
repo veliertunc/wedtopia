@@ -20,6 +20,7 @@ export function serviceKind(category: string): ServiceKind {
   return category === "Catering" || category === "Pastry" ? "deal" : "rental";
 }
 export function priceUnit(category: string) {
+  if (category === "Venues") return "per day";
   return {
     rental: "per unit per day",
     order: "per item",
@@ -265,6 +266,14 @@ export function readCart(value: unknown): CartItem[] {
     .slice(0, maxCartItems);
 }
 export const maxCartItems = 20;
+/** Availability in words, such as "Available" or "3 items available". */
+export function availabilityText(category: string, available: number) {
+  if (!available) return "Fully booked on this date";
+  if (category === "Venues" || serviceKind(category) === "deal")
+    return "Available on this date";
+  const unit = serviceKind(category) === "order" ? "item" : "unit";
+  return `${available} ${unit}${available === 1 ? "" : "s"} available on this date`;
+}
 /** Fixed prices only: negotiated services are priced later by the supplier. */
 export function cartTotal(
   items: Pick<CartItem, "category" | "price" | "quantity">[],

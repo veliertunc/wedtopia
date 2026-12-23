@@ -3,8 +3,11 @@
   display: flex;
   flex-direction: column;
 }
+.ws-page > .w-header,
 .ws-page > main {
   width: 100%;
+}
+.ws-page > main {
   flex: 1;
 }
 .ws-page h1 {
@@ -19,10 +22,11 @@
     normal 25px/1.25 Georgia,
     serif;
 }
-.ws-page section > h2 {
+.ws-page main section > h2 {
   margin-top: 40px;
 }
 .ws-page main p,
+.ws-page .w-footer p,
 .ws-page .wm-listing-copy p,
 .ws-page label,
 .ws-page .wm-search label,
@@ -176,6 +180,9 @@
   margin-top: 25px;
   border-top: 1px solid var(--line);
 }
+.ws-page main section.wm-status > h2 {
+  margin-top: 5px;
+}
 .ws-page .wm-status ul {
   margin: 14px 0;
   font-size: 14px;
@@ -201,15 +208,6 @@
 @media (max-width: 550px) {
   .ws-page h1 {
     font-size: 32px;
-  }
-  .ws-page .w-header {
-    height: auto;
-    flex-direction: column;
-    gap: 6px;
-    padding: 18px 20px;
-  }
-  .w-header .ws-nav {
-    gap: 20px;
   }
   .ws-page .wm-search,
   .wm-search.ws-two {

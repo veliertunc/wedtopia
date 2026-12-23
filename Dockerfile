@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Targets: web (Next.js), gateway (TanStack Start API), migrate (schema updates)
 FROM node:22.21.0-alpine AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \

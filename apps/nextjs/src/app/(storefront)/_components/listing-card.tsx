@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { LiveRental } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
 import {
+  availabilityText,
   priceUnit,
   serviceKind,
-  stockUnit,
 } from "@acme/api/weddings/marketplace";
 
 import CategoryArt from "./category-art";
@@ -33,9 +33,7 @@ export default function ListingCard({
           {seatsGuests && `Up to ${listing.capacity} guests`}
           {seatsGuests && listing.available !== undefined && " · "}
           {listing.available !== undefined &&
-            (listing.available
-              ? `${listing.available} ${stockUnit(listing.category)} available`
-              : "Fully booked on this date")}
+            availabilityText(listing.category, listing.available)}
         </p>
         <div className="wm-listing-bottom">
           <strong>
