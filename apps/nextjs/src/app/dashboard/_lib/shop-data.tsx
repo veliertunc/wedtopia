@@ -14,6 +14,8 @@ interface ShopState {
   reload: () => Promise<void>;
   /** Saves a change, then refreshes. Resolves to false when it was refused. */
   save: (path: string, body: unknown, done: string) => Promise<boolean>;
+  /** The same for several steps; the task returns the message to show. */
+  run: (task: () => Promise<string>) => Promise<boolean>;
 }
 const ShopContext = createContext<ShopState | null>(null);
 
@@ -40,12 +42,13 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setStatus((error as Error).message);
     }
   }
-  async function save(path: string, body: unknown, done: string) {
+  async function run(task: () => Promise<string>) {
     if (busy) return false;
     setBusy(true);
     setStatus("");
+    let done: string;
     try {
-      await api(path, body);
+      done = await task();
       setStatus(done);
     } catch (error) {
       setStatus((error as Error).message);
@@ -61,8 +64,13 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     }
     return true;
   }
+  const save = (path: string, body: unknown, done: string) =>
+    run(async () => {
+      await api(path, body);
+      return done;
+    });
   return (
-    <ShopContext value={{ data, busy, status, clearStatus, reload, save }}>
+    <ShopContext value={{ data, busy, status, clearStatus, reload, save, run }}>
       {children}
     </ShopContext>
   );

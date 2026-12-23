@@ -22,7 +22,11 @@ export default function ListingCard({
   const seatsGuests = hostsGuests(listing.category);
   return (
     <article className="wm-listing">
-      <CategoryArt category={listing.category} label={listing.city} />
+      <CategoryArt
+        category={listing.category}
+        label={listing.city}
+        photo={listing.photos[0]}
+      />
       <div className="wm-listing-copy">
         <h2>
           <Link href={href}>{listing.title}</Link>

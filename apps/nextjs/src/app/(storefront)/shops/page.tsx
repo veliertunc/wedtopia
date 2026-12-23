@@ -65,6 +65,7 @@ export default async function ShopsPage({
             <CategoryArt
               category={shop.categories[0] ?? ""}
               label={shop.city}
+              photo={shop.photo}
             />
             <div className="wm-listing-copy">
               <h2>

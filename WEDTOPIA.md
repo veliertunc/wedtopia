@@ -181,6 +181,9 @@ After applying the additive schema configuration, these gateway endpoints are av
 - `GET supplier`: everything on the signed-in shop's dashboard. Open requests come first.
 - `POST shop-register`: open the account's one shop. Repeating it with the same name returns the same shop.
 - `GET product?id=&day=`, `GET shops?city=&category=`, `GET shop?id=&day=`: public details behind the storefront pages.
+- `GET photo?id=`: one product photo, cached permanently.
+- `POST photo-add`: add a photo to an owned product, as base64 `data` or `copyOf` another of the shop's photos.
+- `POST photo-order`: save the order of a product's photos, cover first, and delete those left out.
 - `POST checkout`: place every cart item, or none.
 - `POST shop-profile`: update the name, description, contact and city of an owned shop. Name and contact are copied to its products.
 - `GET deals`: the signed-in couple's deals with their negotiation history.
@@ -193,6 +196,8 @@ After applying the additive schema configuration, these gateway endpoints are av
 - `POST booking-decision`: suppliers confirm/decline pending requests; renters cancel pending requests.
 
 Request creation snapshots the rental title, business name, public contact details and price. The server calculates the total. Reusing a request key for different details returns a conflict. Pending requests do not reserve stock. Supplier confirmation runs in a database transaction, locks the listing first, and checks confirmed units for the requested day before changing status. Archiving removes a listing from discovery without deleting its reservation history. Edits apply to new requests only, because each request keeps its own title and price. The category is fixed, since it decides how requests work. Confirmed cancellations require direct supplier agreement and are not automated.
+
+A product has up to 8 photos, stored in PostgreSQL (`wedding_photos`) so no file storage service is needed. The browser resizes each to at most 1600 pixels and 1 MB before upload, which also removes camera metadata. The server accepts JPEG, PNG and WebP by checking the file's own signature. Photo ids are random and photos are public to anyone who has the id, including those of hidden products. Plan for database size and backups; move the bytes to object storage if a site grows to many thousands of photos.
 
 No real listings are seeded or published during development. The marketplace needs the existing PostgreSQL and authentication configuration, but no paid external API to manage inventory. No payments are collected. Supplier verification, contracts, delivery tracking, fitting appointments, deposits, refunds, tax, payouts and multi-day rentals remain outside this implementation.
 

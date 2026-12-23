@@ -13,7 +13,11 @@ import {
   stockUnit,
 } from "@acme/api/weddings/marketplace";
 
+import type { Photo } from "../_lib/photos";
+import { savePhotos } from "../_lib/photos";
 import { useShop } from "../_lib/shop-data";
+import { api } from "../../weddings/api";
+import PhotoPicker from "./photo-picker";
 
 const howItWorks = {
   rental: "Couples ask for a date and you confirm it.",
@@ -55,6 +59,10 @@ export default function ProductForm({
         stock: String(source?.stock ?? 1),
         capacity: String(source?.capacity ?? 100),
       }}
+      initialPhotos={(source?.photos ?? []).map((key) => ({
+        kind: copy ? "copy" : "saved",
+        key,
+      }))}
     />
   );
 }
@@ -70,16 +78,21 @@ type Values = Record<
 >;
 function Fields({
   initial,
+  initialPhotos,
   editing,
   shopId,
 }: {
   initial: Values;
+  initialPhotos: Photo[];
   editing?: LiveRental;
   shopId: string;
 }) {
   const router = useRouter();
-  const { busy, save } = useShop();
+  const { busy, run } = useShop();
   const [values, setValues] = useState(initial);
+  const [photos, setPhotos] = useState(initialPhotos);
+  // Saving while photos are still being prepared would leave some out.
+  const [reading, setReading] = useState(false);
   const set = (name: keyof Values) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [name]: event.target.value }));
   const guests = hostsGuests(values.category);
@@ -93,29 +106,47 @@ function Fields({
       stock: Number(values.stock),
       capacity: guests ? Number(values.capacity) : 1,
     };
-    const saved = editing
-      ? await save(
-          "listing",
-          { operation: "update", id: editing.id, ...product },
-          "Product saved.",
-        )
-      : await save(
-          "listing",
-          {
-            operation: "create",
-            shopId,
-            category: values.category,
-            publish: button !== "hidden",
-            ...product,
-          },
-          button === "hidden"
-            ? `${values.title} saved. Publish it when it is ready.`
-            : `${values.title} published.`,
+    let id = editing?.id ?? "";
+    const result = { photosSaved: true };
+    const saved = await run(async () => {
+      if (editing)
+        await api("listing", { operation: "update", id, ...product });
+      else {
+        const { listing } = await api<{ listing: { id: string } }>("listing", {
+          operation: "create",
+          shopId,
+          category: values.category,
+          publish: button !== "hidden",
+          ...product,
+        });
+        id = listing.id;
+      }
+      try {
+        await savePhotos(id, editing?.photos ?? [], photos, (key, photo) =>
+          setPhotos((current) =>
+            current.map((p) => (p.key === key ? photo : p)),
+          ),
         );
+      } catch (error) {
+        result.photosSaved = false;
+        return `${values.title} is saved, but not all photos are. ${(error as Error).message}`;
+      }
+      return editing
+        ? "Product saved."
+        : button === "hidden"
+          ? `${values.title} saved. Publish it when it is ready.`
+          : `${values.title} published.`;
+    });
     if (!saved) return;
+    if (!result.photosSaved) {
+      // The product exists now, so continue on its own page.
+      if (!editing) router.push(`/dashboard/products/${id}`);
+      return;
+    }
     if (button === "another") {
-      // The next product is usually similar, so keep everything but its text.
+      // The next product is usually similar, so keep everything but its text and photos.
       setValues((current) => ({ ...current, title: "", description: "" }));
+      setPhotos([]);
       document.querySelector<HTMLInputElement>("[name=title]")?.focus();
     } else router.push("/dashboard/products");
   }
@@ -216,13 +247,23 @@ function Fields({
             />
           </label>
         </div>
+        <PhotoPicker
+          photos={photos}
+          onChange={setPhotos}
+          reading={reading}
+          onReading={setReading}
+        />
         <p>
           {howItWorks[serviceKind(values.category)]}
           {editing &&
             " Changes apply to new requests; past ones keep their price. The category cannot be changed."}
         </p>
         <div className="w-modal-actions">
-          <button className="w-button w-dark" value="publish" disabled={busy}>
+          <button
+            className="w-button w-dark"
+            value="publish"
+            disabled={busy || reading}
+          >
             {editing ? "Save" : "Publish"}
           </button>
           {!editing && (
@@ -230,14 +271,14 @@ function Fields({
               <button
                 className="w-button w-outline"
                 value="another"
-                disabled={busy}
+                disabled={busy || reading}
               >
                 Publish and add another
               </button>
               <button
                 className="w-button w-outline"
                 value="hidden"
-                disabled={busy}
+                disabled={busy || reading}
               >
                 Save hidden
               </button>

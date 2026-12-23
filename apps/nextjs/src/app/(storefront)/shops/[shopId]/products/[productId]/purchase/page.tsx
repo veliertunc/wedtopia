@@ -7,6 +7,7 @@ import { priceUnit } from "@acme/api/weddings/marketplace";
 
 import type { SearchParams } from "../../../../../_lib/gateway";
 import AddToCartForm from "../../../../../_components/add-to-cart-form";
+import PhotoGallery from "../../../../../_components/photo-gallery";
 import { readProduct, readQuery } from "../../../../../_lib/gateway";
 
 export const metadata: Metadata = { title: "Add to cart — Wedtopia" };
@@ -28,6 +29,7 @@ export default async function PurchaseProductPage({
         ← {shop.name}
       </Link>
       <h1>{listing.title}</h1>
+      <PhotoGallery photos={listing.photos} title={listing.title} />
       <p className="ws-text">{listing.description}</p>
       <p className="ws-text">
         {money(listing.price)} {priceUnit(listing.category)}

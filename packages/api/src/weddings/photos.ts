@@ -38,10 +38,12 @@ export async function withPhotos<T extends { id: string }>(
         )
         .orderBy(asc(weddingPhotos.position), asc(weddingPhotos.createdAt))
     : [];
-  const byListing = Map.groupBy(photos, (photo) => photo.listingId);
+  const byListing = new Map<string, string[]>();
+  for (const { id, listingId } of photos)
+    byListing.set(listingId, [...(byListing.get(listingId) ?? []), id]);
   return listings.map((listing) => ({
     ...listing,
-    photos: (byListing.get(listing.id) ?? []).map((photo) => photo.id),
+    photos: byListing.get(listing.id) ?? [],
   }));
 }
 

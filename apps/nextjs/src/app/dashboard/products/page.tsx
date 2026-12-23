@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { money } from "@acme/api/weddings/domain";
-import { priceUnit, stockUnit } from "@acme/api/weddings/marketplace";
+import { photoUrl, priceUnit } from "@acme/api/weddings/marketplace";
 
 import { useShop } from "../_lib/shop-data";
 
@@ -115,6 +115,23 @@ export default function ProductsPage() {
                     )
                   }
                 />
+                {product.photos[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- already resized when uploaded
+                  <img
+                    className="wd-thumb"
+                    src={photoUrl(product.photos[0])}
+                    alt=""
+                    loading="lazy"
+                  />
+                ) : (
+                  <Link
+                    className="wd-thumb"
+                    href={`/dashboard/products/${product.id}`}
+                    aria-label={`Add photos to ${product.title}`}
+                  >
+                    Add photo
+                  </Link>
+                )}
                 <div className="wd-product">
                   <h2>
                     <Link href={`/dashboard/products/${product.id}`}>
@@ -123,8 +140,8 @@ export default function ProductsPage() {
                   </h2>
                   <p>
                     {product.category} · {money(product.price)}{" "}
-                    {priceUnit(product.category)} · {product.stock}{" "}
-                    {stockUnit(product.category)}
+                    {priceUnit(product.category)} · {product.stock} available
+                    per day
                   </p>
                 </div>
                 <span

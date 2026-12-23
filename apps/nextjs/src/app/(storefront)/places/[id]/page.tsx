@@ -6,6 +6,7 @@ import { priceUnit } from "@acme/api/weddings/marketplace";
 
 import type { SearchParams } from "../../_lib/gateway";
 import CategoryArt from "../../_components/category-art";
+import PhotoGallery from "../../_components/photo-gallery";
 import { readQuery } from "../../_lib/gateway";
 import { readPlace } from "../../_lib/place";
 
@@ -29,7 +30,11 @@ export default async function PlacePage({ params, searchParams }: Props) {
         ← All places
       </Link>
       <div className="ws-detail">
-        <CategoryArt category={listing.category} label={listing.city} />
+        {listing.photos.length ? (
+          <PhotoGallery photos={listing.photos} title={listing.title} />
+        ) : (
+          <CategoryArt category={listing.category} label={listing.city} />
+        )}
         <div>
           <h1>{listing.title}</h1>
           <p className="ws-text">{listing.description}</p>
