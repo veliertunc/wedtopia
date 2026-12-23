@@ -7,6 +7,10 @@
       "types": "./dist/index.d.ts",
       "default": "./src/index.ts"
     },
+    "./weddings/assistant": {
+      "types": "./dist/weddings/assistant.d.ts",
+      "default": "./src/weddings/assistant.ts"
+    },
     "./weddings/domain": {
       "types": "./dist/weddings/domain.d.ts",
       "default": "./src/weddings/domain.ts"
@@ -41,6 +45,7 @@
     "@acme/auth": "workspace:*",
     "@acme/db": "workspace:*",
     "@acme/validators": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@trpc/server": "catalog:",
     "superjson": "2.2.3",
     "zod": "catalog:"

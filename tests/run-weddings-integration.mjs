@@ -28,6 +28,7 @@ const targets = flags.includes("--prepare-only")
       "tests/weddings.integration.mjs",
       "tests/weddings-deals.integration.mjs",
       "tests/weddings-shops.integration.mjs",
+      "tests/weddings-assistant.integration.mjs",
     ];
 // A sentinel prevents this isolated test process from ever using a real application database.
 const child = spawn(

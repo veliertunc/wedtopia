@@ -55,7 +55,8 @@ async function proxy(
       },
       body: request.method === "GET" ? undefined : await request.text(),
       cache: "no-store",
-      signal: AbortSignal.timeout(90000),
+      // The assistant may run on this computer without a graphics card.
+      signal: AbortSignal.timeout(path[0] === "ai" ? 240000 : 90000),
     });
     if (path[0] === "photo" && response.ok)
       return new Response(response.body, {

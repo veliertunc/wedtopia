@@ -21,7 +21,7 @@ import { daySchema, MarketplaceError, reply } from "./service-shared";
 /** Actions anyone can read without an account. */
 export const catalogActions = ["marketplace", "product", "shops", "shop"];
 
-const listingFields = {
+export const listingFields = {
   id: rentalListings.id,
   shopId: rentalListings.shopId,
   title: rentalListings.title,
@@ -85,11 +85,11 @@ export async function confirmedCounts(
   return new Map([...booked, ...agreed].map((b) => [b.listingId, b.quantity]));
 }
 /** Adds photos, and what is left on a day. Without a day `available` is left out. */
-async function withDetails<T extends { id: string; stock: number }>(
+export async function withDetails<T extends { id: string; stock: number }>(
   rows: T[],
   day: string | null,
   db: Executor,
-) {
+): Promise<(T & { photos: string[]; available?: number })[]> {
   const listings = await withPhotos(rows, db);
   if (!day) return listings;
   const counts = await confirmedCounts(

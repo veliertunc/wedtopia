@@ -19,6 +19,7 @@ import { expoClient } from "@better-auth/expo/client";
 import { createAuthClient } from "better-auth/react";
 
 import type { Category, WeddingPlan } from "@acme/api/weddings/domain";
+import type { SupplierAdvice } from "@acme/api/weddings/marketplace";
 import {
   categories,
   initialPlan,
@@ -33,6 +34,7 @@ import {
   totalFor,
   uberLink,
 } from "@acme/api/weddings/domain";
+import { priceUnit } from "@acme/api/weddings/marketplace";
 
 import type { WeddingAuthActions } from "../components/wedding-sign-in";
 import WeddingAccount from "../components/wedding-account";
@@ -174,7 +176,7 @@ export default function WeddingsScreen() {
     setBusy(true);
     setChat((c) => [...c, { role: "user", text }]);
     try {
-      const answer = await api<{ text: string; model: string }>("ai", {
+      const answer = await api<SupplierAdvice & { model: string }>("ai", {
         message: text,
         plan,
         model,
@@ -182,7 +184,17 @@ export default function WeddingsScreen() {
       });
       setChat((c) => [
         ...c,
-        { role: "assistant", text: `${answer.text}\n\n— ${answer.model}` },
+        {
+          role: "assistant",
+          text: [
+            answer.text,
+            ...answer.suggestions.map(
+              ({ category, best, reason }) =>
+                `${category}: ${best.title} by ${best.businessName}, ${money(best.price)} ${priceUnit(category)}. ${reason}`,
+            ),
+            `— ${answer.model}`,
+          ].join("\n\n"),
+        },
       ]);
     } catch (error) {
       setChat((c) => [

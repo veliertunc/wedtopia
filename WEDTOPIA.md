@@ -36,6 +36,8 @@ pnpm exec turbo run build --filter=@acme/api...
 | --------- | ----------------------------------------------------------- | ---------------- |
 | `db`      | PostgreSQL 17, stored in the `db-data` volume               | `127.0.0.1:5433` |
 | `migrate` | Applies `packages/db/drizzle-weddings`, then exits          |                  |
+| `ollama`  | Runs the assistant's language model, kept in `ollama-data`  |                  |
+| `ollama-model` | Downloads that model once, then exits                  |                  |
 | `gateway` | TanStack Start API: bookings, deals, AI, places             | `localhost:3001` |
 | `web`     | Next.js web app and browser sign-in                         | `localhost:3000` |
 | `seed`    | Optional sample suppliers (`demo` profile, never automatic) |                  |
@@ -55,6 +57,25 @@ docker compose --profile demo run --rm seed
 This registers three places, four bands or performers and four shops with sample listings, and saves their logins to `.seed-data`. They all share the `SEED_DEMO_PASSWORD`. Git and Docker builds ignore the file. Running it again adds only what is missing.
 
 Do not run it against a public deployment.
+
+### Wedding assistant
+
+**Your wedding, imagined** and **Let's dream it up** open a chat that suggests real listings. It needs no key: the `ollama` container runs a small model on this computer, and what couples write stays here unless you also configure paid models. The first start downloads the Ollama image and the model (several GB); until then the chat says that the model is still downloading. Set `OLLAMA_MODEL` in `.env` to use another [Ollama model](https://ollama.com/library), for example a larger one that writes better answers. To leave the container out, set `OLLAMA_URL=` (empty) and stop `ollama`.
+
+Without a graphics card an answer can take a minute or more. With an NVIDIA card, add this to `.env` and start again:
+
+```
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_FILE=compose.yaml:compose.gpu.yaml
+```
+
+How an answer is made:
+
+1. The model turns the couple's message into arguments for the `search_suppliers` tool: categories, city, day, guests, budget and style words. Anything they leave out comes from their plan.
+2. The gateway runs that tool on its MCP server. It returns published listings that are free on the day, fit the guests and stay within the budget, at most four per category.
+3. The model chooses one offer per category and explains why. It can only choose from the results; names, prices and links come from the database.
+
+The same MCP server is open to other MCP clients at `http://localhost:3001/api/weddings/mcp` (Streamable HTTP). It is read-only and returns only what the site shows to everyone.
 
 Ports are published on loopback only. For a public deployment, put an HTTPS reverse proxy in front and set `WEB_URL` and `GATEWAY_URL` to the public addresses. Both must use the same scheme, because the session cookie name depends on it. `POSTGRES_PASSWORD` is only applied when the volume is first created. The Expo app is not containerized.
 
@@ -113,7 +134,8 @@ See `.env.weddings.example` for additional variables. Merge values into your env
 - `EXPO_PUBLIC_WEDDINGS_GATEWAY_URL`: public gateway URL for mobile. Contains no credentials.
 - `GOOGLE_MAPS_API_KEY`: server-only key with Places API (New) enabled and appropriate restrictions. Place search uses a field mask and returns Google Maps links and attribution.
 - `UBER_CLIENT_ID`: optional identifier in the gateway's transport handoff. Uber controls fare review and final ride confirmation. No privileged ride-booking API is assumed; browser and mobile venue links use Uber universal links.
-- `WEDDINGS_AI_MODELS`: JSON configuration for OpenAI Responses, Anthropic Messages, and other OpenAI-compatible providers. The provider's key is read from the named server environment variable. Specify an HTTPS `baseUrl` for compatible providers. Never put secrets in this JSON or public environment variables.
+- `OLLAMA_URL` and `OLLAMA_MODEL`: the local assistant model. Visitors may use it without an account and share ten questions per minute. Compose sets both.
+- `WEDDINGS_AI_MODELS`: optional paid models for signed-in users, next to the local one. JSON configuration for OpenAI Responses, Anthropic Messages, and other OpenAI-compatible providers. The provider's key is read from the named server environment variable. Specify an HTTPS `baseUrl` for compatible providers. Never put secrets in this JSON or public environment variables.
 - `WEDDINGS_ENABLE_SAMPLE_REQUESTS`: defaults off. Set `true` only to exercise sample availability requests; these are not real vendor reservations.
 
 Model identifiers and cost weights are deployment configuration, not frozen claims about current provider pricing. Confirm model availability in your provider account. Auto routing sorts by `inputCost + outputCost`, then the least number of previous attempts among ties. Weights are a ranking heuristic, not an exact token-price estimate or spend cap. Attempts are stored in PostgreSQL; automatic routing tries the next configured model after provider failure. Manual selection stays on the chosen model. Each call is limited to 1,000 output tokens and a 25-second provider timeout. Gateway users have a durable per-minute request limit. Clean up obsolete `limit:*` rows periodically; retain model count rows.
@@ -198,6 +220,8 @@ After applying the additive schema configuration, these gateway endpoints are av
 - `POST deal-decision`: `offer`, `counter`, `accept`, `decline` or `cancel`, with the `revision` being answered.
 - `POST listing`: `create` (hidden unless `publish` is true), `update`, `publish` or `archive` up to 100 `ids`, or `delete` a product nobody has requested.
 - `GET bookings`: the signed-in renter's request history.
+- `POST ai`: `message`, `plan`, `history` and `model`; returns `text`, the `search` that was made, `suggestions` with one `best` offer, a `reason` and `others` per category, and `missing` categories.
+- `POST mcp`: the `search_suppliers` tool for MCP clients.
 - `GET readiness`: a database-only readiness check (200 when ready, 503 otherwise). It checks the wedding tables' required columns, times out after eight seconds, coalesces requests for ten seconds, and never returns connection details or raw provider errors. It does not certify OAuth, payments or external AI/Maps services. Web and Expo show an ordinary service-status message with a retry action when live rentals are unavailable.
 - `POST reservation`: request one day and an integer quantity, with a client idempotency key. Flowers also need `deliveryAddress` and `deliveryTime`.
 - `POST booking-decision`: suppliers confirm/decline pending requests; renters cancel pending requests.
@@ -237,6 +261,8 @@ node tests/run-weddings-integration.mjs
 The runner uses the already-locked `tsx` development tool and the existing Drizzle / Vercel PostgreSQL driver. Each suite creates its own uniquely named, loopback-only, disposable PostgreSQL 17 container with no mounted volumes, so the suites run in parallel. DDL is generated directly from the actual Drizzle schema. A test-only loopback WebSocket bridge supports the driver's transport. The runner overrides the child process's database URL with a localhost sentinel and never connects to the application's database or reads an application `.env` file. Fixture cleanup removes only the container it created.
 
 The integration suite calls the production marketplace handler with an injected isolated database and covers listing ownership, publication, server-calculated totals, concurrent idempotent requests, unauthorized decisions, concurrent stock confirmations, cancellation rules, request history after archiving, flower orders, deal negotiation and concurrent deal acceptance. It does not bypass authentication in the deployed gateway; OAuth/session behavior is outside this direct service test. An unavailable Docker engine fails the suite rather than reporting skipped or passed database checks.
+
+The assistant's search, MCP endpoint and handling of bad model answers are covered with a scripted stand-in for the model.
 
 Tests cover installment rounding and precision limits, rental matching, draft restoration and Google Maps links. AI and Google paid calls, Discord OAuth and native-device rendering need service configuration and are not covered.
 

@@ -31,3 +31,8 @@ export function detailsPath(listing: {
     ? `/shops/${listing.shopId}`
     : `${sections[kind].path}/${listing.id}`;
 }
+/** The page where one offer can be read and booked or added to the cart. */
+export const offerPath = (listing: Parameters<typeof detailsPath>[0]) =>
+  categoryKind(listing.category) === "shop"
+    ? `${detailsPath(listing)}/products/${listing.id}/purchase`
+    : detailsPath(listing);

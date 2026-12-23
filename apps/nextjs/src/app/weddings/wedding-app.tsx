@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import type { Category, Rental, WeddingPlan } from "@acme/api/weddings/domain";
+import type { SupplierAdvice } from "@acme/api/weddings/marketplace";
 import {
   categories,
   initialPlan,
@@ -24,11 +25,13 @@ import { cn } from "@acme/ui";
 import * as ui from "~/app/_components/ui";
 import { AccountLinks, JoinSection } from "./account-links";
 import AccountPanel from "./account-panel";
+import SupplierSuggestions from "./supplier-suggestions";
 
 interface Message {
   role: "user" | "assistant";
   text: string;
   model?: string;
+  advice?: SupplierAdvice;
 }
 interface Place {
   id: string;
@@ -164,12 +167,13 @@ export default function WeddingApp({
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      text: "A beautiful day starts with an idea. Tell me about your celebration — the atmosphere, the people, and the little things you love. Connect a configured model to start planning together.",
+      text: "A beautiful day starts with an idea. Tell me about your celebration — the atmosphere, the people, and the little things you love. I will find suppliers who fit.",
     },
   ]);
   const [places, setPlaces] = useState<Place[]>([]);
   const [placeQuery, setPlaceQuery] = useState("Wedding venues in Istanbul");
   const requestKey = useRef("");
+  const latestMessage = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     try {
@@ -236,6 +240,13 @@ export default function WeddingApp({
     } else modal?.close();
   }, [dialog, detail]);
   useEffect(() => {
+    // Long answers start at their first line instead of below the fold.
+    const latest = latestMessage.current;
+    if (latest?.parentElement && messages.length > 1)
+      latest.parentElement.scrollTop =
+        latest.offsetTop - latest.parentElement.offsetTop;
+  }, [messages]);
+  useEffect(() => {
     if (notice) {
       const timeout = setTimeout(() => setNotice(""), 10000);
       return () => clearTimeout(timeout);
@@ -297,13 +308,27 @@ export default function WeddingApp({
     setBusy(true);
     setMessages((m) => [...m, { role: "user", text: message }]);
     try {
-      const answer = await api<{ text: string; model: string }>("ai", {
+      const answer = await api<SupplierAdvice & { model: string }>("ai", {
         message,
         plan,
         model,
-        history: messages.slice(-10).map(({ role, text }) => ({ role, text })),
+        history: messages.slice(-10).map(({ role, text, advice }) => ({
+          role,
+          text: [
+            text,
+            ...(advice?.suggestions.map((s) => s.best.title) ?? []),
+          ].join("\n"),
+        })),
       });
-      setMessages((m) => [...m, { role: "assistant", ...answer }]);
+      setMessages((m) => [
+        ...m,
+        {
+          role: "assistant",
+          text: answer.text,
+          model: answer.model,
+          advice: answer,
+        },
+      ]);
     } catch (error) {
       setMessages((m) => [
         ...m,
@@ -1201,38 +1226,42 @@ export default function WeddingApp({
               Let’s make it <em className="font-normal">yours.</em>
             </h2>
             <p className="mt-3 mb-5 text-[12px] leading-[1.8] text-[#7e8776]">
-              A little inspiration, a thoughtful pairing, a fresh perspective.
+              Describe your day. I will look through our places, bands,
+              caterers, florists and more, and suggest who fits.
             </p>
-            <label className={cn(ui.field, "my-5 text-[10px]")}>
-              Your creative partner
-              <select
-                className={cn(ui.input, "max-[760px]:text-[10px]")}
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-              >
-                <option value="auto">
-                  Auto · lowest configured cost, least used on ties
-                </option>
-                {models.map((m) => (
-                  <option value={m.id} key={m.id}>
-                    {m.provider} · {m.model}
+            {models.length > 1 && (
+              <label className={cn(ui.field, "my-5 text-[10px]")}>
+                Your creative partner
+                <select
+                  className={cn(ui.input, "max-[760px]:text-[10px]")}
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                >
+                  <option value="auto">
+                    Auto · lowest configured cost, least used on ties
                   </option>
-                ))}
-              </select>
-            </label>
+                  {models.map((m) => (
+                    <option value={m.id} key={m.id}>
+                      {m.provider} · {m.model}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div
-              className="flex h-[290px] flex-col gap-3.5 overflow-auto overscroll-contain max-[760px]:h-[270px]"
+              className="flex h-[max(270px,42vh)] flex-col gap-3.5 overflow-auto overscroll-contain"
               aria-live="polite"
             >
               {messages.map((m, i) => (
                 <div
                   className={cn(
-                    "max-w-[92%] rounded-[8px] border p-[15px]",
+                    "max-w-[92%] scroll-mt-2 rounded-[8px] border p-[15px]",
                     m.role === "user"
                       ? "border-forest bg-forest self-end text-white"
                       : "self-start border-[#e3e8d9] bg-[#f0f3e9]",
                   )}
                   key={i}
+                  ref={i === messages.length - 1 ? latestMessage : undefined}
                 >
                   <small className="text-[8px] tracking-[1px] opacity-60">
                     {m.role === "user" ? "YOU" : (m.model ?? "WEDTOPIA")}
@@ -1240,19 +1269,20 @@ export default function WeddingApp({
                   <p className="mt-[5px] text-[12px] leading-[1.8] whitespace-pre-wrap">
                     {m.text}
                   </p>
+                  {m.advice && <SupplierSuggestions {...m.advice} />}
                 </div>
               ))}
               {busy && (
                 <p className="text-[12px] text-[#879677]">
-                  Gathering a little inspiration…
+                  Searching our suppliers… this can take a minute.
                 </p>
               )}
             </div>
             <div className="my-[17px] flex flex-wrap gap-1.5">
               {[
-                "A romantic garden wedding within my budget",
-                "Pair rentals for our celebration",
-                "Ideas for a more sustainable wedding",
+                "A garden wedding with a live band and dinner",
+                "A DJ and a wedding cake for 60 guests",
+                "Flowers and violin music in Izmir",
               ].map((prompt) => (
                 <button
                   className="rounded-[15px] border border-[#dce3ce] px-2.5 py-[7px] text-[9px] text-[#748565] max-[760px]:text-[8px]"
@@ -1290,8 +1320,8 @@ export default function WeddingApp({
               </button>
             </form>
             <small className="mt-3 block text-[9px] text-[#8b957f]">
-              Live models require gateway sign-in and provider configuration.
-              Advice does not confirm prices or availability.
+              Suggestions are written by an AI and can be wrong. Suppliers
+              confirm prices and availability when you book.
             </small>
           </>
         )}

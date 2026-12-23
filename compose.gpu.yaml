@@ -1,0 +1,5 @@
+# Runs the assistant on an NVIDIA graphics card, which answers several times faster:
+# docker compose -f compose.yaml -f compose.gpu.yaml up -d
+services:
+  ollama:
+    gpus: all

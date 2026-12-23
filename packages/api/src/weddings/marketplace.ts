@@ -251,6 +251,43 @@ export interface ShopDashboard {
   /** Confirmed bookings and agreed deals of all time, in TRY. */
   confirmedTotal: number;
 }
+/** What the wedding assistant looks for in the supplier directory. */
+export interface SupplierSearch {
+  categories: (typeof liveCategories)[number][];
+  city: string;
+  day: string;
+  guests: number;
+  budget: number;
+  words: string[];
+}
+export type SupplierMatch = Pick<
+  LiveRental,
+  | "id"
+  | "shopId"
+  | "title"
+  | "businessName"
+  | "category"
+  | "city"
+  | "description"
+  | "price"
+> & {
+  /** For the whole event: caterers and pastry firms are priced per guest. */
+  estimate: number;
+  photo: string | null;
+};
+/** The assistant's answer: one choice per category, with the runners-up. */
+export interface SupplierAdvice {
+  text: string;
+  search: SupplierSearch;
+  suggestions: {
+    category: string;
+    best: SupplierMatch;
+    reason: string;
+    others: SupplierMatch[];
+  }[];
+  /** Categories without a match. */
+  missing: string[];
+}
 /** Requests where the shop has to answer next. */
 export function awaitingShop({
   bookings,
