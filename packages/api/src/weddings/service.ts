@@ -13,6 +13,7 @@ import {
   bookingTotal,
   canTransition,
   maxCartItems,
+  needsAddress,
   serviceKind,
 } from "./marketplace";
 import {
@@ -85,11 +86,15 @@ async function reserve(userId: string, body: unknown, db: Executor) {
       400,
       "This service is priced by agreement. Request an offer instead.",
     );
-  if (kind === "order" && (!deliveryAddress || !deliveryTime))
+  if (needsAddress(listing.category) && (!deliveryAddress || !deliveryTime))
     throw new MarketplaceError(
       400,
-      "Add a delivery address and time for your flowers.",
+      kind === "order"
+        ? "Add a delivery address and time for your flowers."
+        : "Add where and when the performance starts.",
     );
+  if (kind === "performance" && input.quantity !== 1)
+    throw new MarketplaceError(400, "Book an act once per event.");
   const confirmed = await confirmedCounts([listing.id], input.day, db);
   if (
     input.quantity >

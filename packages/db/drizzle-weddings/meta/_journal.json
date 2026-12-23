@@ -15,6 +15,13 @@
       "when": 1798017182491,
       "tag": "0001_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798019282822,
+      "tag": "0002_business_kind",
+      "breakpoints": true
     }
   ]
 }

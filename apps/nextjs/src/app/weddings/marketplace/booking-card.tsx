@@ -29,13 +29,11 @@ export default function BookingCard({
                 .filter(Boolean)
                 .join(" · ")
             : `${booking.businessName} · ${booking.contact}`}{" "}
-          · {booking.day} · {booking.quantity}{" "}
-          {booking.deliveryAddress ? "item" : "unit"}
-          {booking.quantity === 1 ? "" : "s"}
+          · {booking.day} · {booking.quantity} booked
         </p>
         {booking.deliveryAddress && (
           <p>
-            Deliver by {booking.deliveryTime} to {booking.deliveryAddress}
+            {booking.deliveryTime} at {booking.deliveryAddress}
           </p>
         )}
         <strong>{money(booking.total)}</strong>

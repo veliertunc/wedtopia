@@ -18,13 +18,22 @@ export const weddingShops = pgTable(
       .text()
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
+    // What the business mainly offers: rents places, performs, or sells.
+    kind: t
+      .text()
+      .$type<"place" | "performer" | "shop">()
+      .default("shop")
+      .notNull(),
     name: t.text().notNull(),
     contact: t.text().notNull(),
     city: t.text().notNull(),
     description: t.text().default("").notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
-  (t) => [uniqueIndex("wedding_shop_owner_name").on(t.ownerId, t.name)],
+  (t) => [
+    uniqueIndex("wedding_shop_owner_name").on(t.ownerId, t.name),
+    check("wedding_shop_kind", sql`${t.kind} IN ('place','performer','shop')`),
+  ],
 );
 export const rentalListings = pgTable(
   "wedding_rental_listings",

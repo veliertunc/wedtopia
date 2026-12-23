@@ -6,14 +6,17 @@ import { useRouter } from "next/navigation";
 
 import type { LiveRental } from "@acme/api/weddings/marketplace";
 import {
+  businessKinds,
+  categoryKind,
   hostsGuests,
-  liveCategories,
+  kindCategories,
   priceUnit,
   serviceKind,
   stockUnit,
 } from "@acme/api/weddings/marketplace";
 
 import type { Photo } from "../_lib/photos";
+import { businessWords, capital } from "../_lib/business";
 import { savePhotos } from "../_lib/photos";
 import { useShop } from "../_lib/shop-data";
 import { api } from "../../weddings/api";
@@ -23,6 +26,7 @@ const howItWorks = {
   rental: "Couples ask for a date and you confirm it.",
   order: "Couples choose a quantity, delivery address and time. You confirm.",
   deal: "Couples describe what they want and you reply with a total price.",
+  performance: "Couples tell you the date, place and start time. You confirm.",
 };
 /** Adds a product, optionally from a copy, or edits an existing one. */
 export default function ProductForm({
@@ -32,16 +36,16 @@ export default function ProductForm({
   sourceId?: string;
   copy?: boolean;
 }) {
-  const { data, shop } = useShop();
+  const { data, shop, words } = useShop();
   const source = data.listings.find((l) => l.id === sourceId);
   // Most shops sell one kind of thing, so start from the last one added.
   const latest = data.listings[0];
   if (sourceId && !source)
     return (
       <div className="w-empty">
-        <h1>We could not find that product.</h1>
+        <h1>We could not find that {words.item}.</h1>
         <Link className="w-button w-dark" href="/dashboard/products">
-          All products
+          All {words.items}
         </Link>
       </div>
     );
@@ -52,7 +56,8 @@ export default function ProductForm({
       shopId={source?.shopId ?? shop.id}
       initial={{
         title: source ? `${source.title}${copy ? " (copy)" : ""}` : "",
-        category: source?.category ?? latest?.category ?? "Flowers",
+        category:
+          source?.category ?? latest?.category ?? kindCategories[shop.kind][0],
         city: source?.city ?? shop.city,
         description: source?.description ?? "",
         price: source ? String(source.price) : "",
@@ -88,7 +93,7 @@ function Fields({
   shopId: string;
 }) {
   const router = useRouter();
-  const { busy, run } = useShop();
+  const { busy, run, shop, words } = useShop();
   const [values, setValues] = useState(initial);
   const [photos, setPhotos] = useState(initialPhotos);
   // Saving while photos are still being prepared would leave some out.
@@ -132,7 +137,7 @@ function Fields({
         return `${values.title} is saved, but not all photos are. ${(error as Error).message}`;
       }
       return editing
-        ? "Product saved."
+        ? `${capital(words.item)} saved.`
         : button === "hidden"
           ? `${values.title} saved. Publish it when it is ready.`
           : `${values.title} published.`;
@@ -153,9 +158,12 @@ function Fields({
   return (
     <>
       <Link className="w-link" href="/dashboard/products">
-        ← All products
+        ← All {words.items}
       </Link>
-      <h1>{editing ? "Edit product" : "Add a product"}</h1>
+      <h1>
+        {editing ? "Edit" : "Add"} {words.item === "act" ? "an" : "a"}{" "}
+        {words.item}
+      </h1>
       <form
         className="ws-form"
         onSubmit={(event) => {
@@ -172,9 +180,17 @@ function Fields({
               value={values.category}
               onChange={set("category")}
             >
-              {liveCategories.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
+              {[...businessKinds]
+                .sort(
+                  (a, b) => Number(b === shop.kind) - Number(a === shop.kind),
+                )
+                .map((kind) => (
+                  <optgroup key={kind} label={businessWords[kind].type}>
+                    {kindCategories[kind].map((category) => (
+                      <option key={category}>{category}</option>
+                    ))}
+                  </optgroup>
+                ))}
             </select>
           </label>
           <label>
@@ -241,7 +257,7 @@ function Fields({
               required
               minLength={20}
               maxLength={2000}
-              placeholder="What is included, sizes, materials, set-up"
+              placeholder={businessWords[categoryKind(values.category)].example}
               value={values.description}
               onChange={set("description")}
             />

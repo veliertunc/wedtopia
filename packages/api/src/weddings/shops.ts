@@ -11,7 +11,7 @@ import {
 
 import type { Database, MarketplaceResult } from "./service-shared";
 import { supplierDeals } from "./deals";
-import { liveCategories } from "./marketplace";
+import { businessKinds, liveCategories } from "./marketplace";
 import { addPhoto, arrangePhotos, withPhotos } from "./photos";
 import { MarketplaceError, reply, today } from "./service-shared";
 
@@ -42,7 +42,12 @@ const productFields = {
 
 /** Turns a new account into a shop account by opening its shop. */
 async function register(userId: string, body: unknown, db: Database) {
-  const input = z.object(profileFields).parse(body);
+  const input = z
+    .object({
+      kind: z.enum(businessKinds).default("shop"),
+      ...profileFields,
+    })
+    .parse(body);
   return db.transaction(async (tx) => {
     // Locking the account makes a double click open one shop, not two.
     await tx
@@ -56,7 +61,7 @@ async function register(userId: string, body: unknown, db: Database) {
       .where(eq(weddingShops.ownerId, userId));
     if (existing?.name === input.name) return reply({ shop: existing });
     if (existing)
-      throw new MarketplaceError(409, "This account already has a shop.");
+      throw new MarketplaceError(409, "This account already has a business.");
     const [booking] = await tx
       .select({ id: rentalBookings.id })
       .from(rentalBookings)
@@ -70,7 +75,7 @@ async function register(userId: string, body: unknown, db: Database) {
     if (booking || deal)
       throw new MarketplaceError(
         409,
-        "This account has wedding requests. Sign out and register your shop with another email address.",
+        "This account has wedding requests. Sign out and register your business with another email address.",
       );
     const [shop] = await tx
       .insert(weddingShops)
@@ -82,7 +87,11 @@ async function register(userId: string, body: unknown, db: Database) {
 
 async function updateProfile(userId: string, body: unknown, db: Database) {
   const { id, ...profile } = z
-    .object({ id: z.uuid(), ...profileFields })
+    .object({
+      id: z.uuid(),
+      kind: z.enum(businessKinds).optional(),
+      ...profileFields,
+    })
     .parse(body);
   return db.transaction(async (tx) => {
     const [before] = await tx
@@ -203,7 +212,7 @@ async function changeProduct(userId: string, body: unknown, db: Database) {
       if (booking || deal)
         throw new MarketplaceError(
           409,
-          "Couples have requested this product, so it cannot be deleted. Hide it instead.",
+          "Couples have already requested this, so it cannot be deleted. Hide it instead.",
         );
       await tx.delete(rentalListings).where(eq(rentalListings.id, listing.id));
       return reply({ deleted: listing.id });

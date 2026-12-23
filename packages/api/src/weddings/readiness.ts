@@ -14,6 +14,7 @@ export const weddingSchemaColumns: Record<string, readonly string[]> = {
   wedding_shops: [
     "id",
     "owner_id",
+    "kind",
     "name",
     "contact",
     "city",

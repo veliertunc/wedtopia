@@ -20,6 +20,7 @@ import {
   uberLink,
 } from "@acme/api/weddings/domain";
 
+import { AccountLinks, JoinSection } from "./account-links";
 import AccountPanel from "./account-panel";
 
 import "./weddings.css";
@@ -364,6 +365,7 @@ export default function WeddingApp({
         </a>
         <nav aria-label="Main navigation">
           <Link href="/places">Places</Link>
+          <Link href="/bands">Bands</Link>
           <Link href="/shops">Shops</Link>
           <Link href="/cart">Cart</Link>
           <Link href="/weddings/marketplace">My requests</Link>
@@ -390,6 +392,7 @@ export default function WeddingApp({
         >
           <Icon name="spark" size={16} /> Your wedding, imagined
         </button>
+        <AccountLinks />
       </header>
       <section className="w-hero">
         <img
@@ -498,10 +501,14 @@ export default function WeddingApp({
         </span>
         <span className="w-demo-label">A curated sample collection</span>
       </section>
+      <JoinSection />
       <section className="w-discover" id="discover">
         <nav className="w-services" aria-label="Book real suppliers">
           <Link className="w-link" href="/places">
             Rent a wedding place →
+          </Link>
+          <Link className="w-link" href="/bands">
+            Book a band or DJ →
           </Link>
           <Link className="w-link" href="/shops?category=Flowers">
             Order bouquets &amp; flowers →
@@ -512,8 +519,8 @@ export default function WeddingApp({
           <Link className="w-link" href="/shops?category=Pastry">
             Find your cake &amp; pastry shop →
           </Link>
-          <Link className="w-link" href="/shops/register">
-            Register your shop →
+          <Link className="w-link" href="/register">
+            Register your business →
           </Link>
         </nav>
         <div className="w-section-head">

@@ -9,6 +9,7 @@ import type {
 import { initialPlan, money } from "@acme/api/weddings/domain";
 import {
   bookingLabels,
+  needsAddress,
   priceUnit,
   serviceKind,
   stockUnit,
@@ -130,9 +131,11 @@ export default function WeddingMarketplace({
       else
         await api("reservation", {
           ...common,
-          quantity: Number(quantity),
+          quantity: kind === "performance" ? 1 : Number(quantity),
           note,
-          ...(kind === "order" ? { deliveryAddress, deliveryTime } : {}),
+          ...(needsAddress(selected.category)
+            ? { deliveryAddress, deliveryTime }
+            : {}),
         });
       await reload();
       setSelected(null);
@@ -189,9 +192,9 @@ export default function WeddingMarketplace({
         </View>
       )}
       <Text style={s.text}>
-        Rent places and details, order flowers, and agree deals with caterers
-        and pastry firms. Listings are supplier-entered and not independently
-        verified. Sign in from My wedding to send requests.
+        Rent places and details, book bands, order flowers, and agree deals with
+        caterers and pastry firms. Listings are supplier-entered and not
+        independently verified. Sign in from My wedding to send requests.
       </Text>
       <Text style={s.label}>Wedding date · YYYY-MM-DD</Text>
       <TextInput
@@ -248,6 +251,7 @@ export default function WeddingMarketplace({
               rental: "Request this date",
               order: "Order",
               deal: "Ask for an offer",
+              performance: "Request this act",
             }[serviceKind(listing.category)],
             () => {
               setSelected(listing);
@@ -265,25 +269,35 @@ export default function WeddingMarketplace({
           <Text style={s.text}>
             For {day}. Availability can change before confirmation.
           </Text>
-          <Text style={s.label}>{kind === "deal" ? "Guests" : "Quantity"}</Text>
-          <TextInput
-            accessibilityLabel={
-              kind === "deal" ? "Number of guests" : "Requested quantity"
-            }
-            style={s.input}
-            value={kind === "deal" ? guests : quantity}
-            keyboardType="number-pad"
-            onChangeText={(v) => {
-              if (kind === "deal") setGuests(v);
-              else setQuantity(v);
-              key.current = "";
-            }}
-          />
-          {kind === "order" && (
+          {kind !== "performance" && (
             <>
-              <Text style={s.label}>Delivery address</Text>
+              <Text style={s.label}>
+                {kind === "deal" ? "Guests" : "Quantity"}
+              </Text>
               <TextInput
-                accessibilityLabel="Delivery address"
+                accessibilityLabel={
+                  kind === "deal" ? "Number of guests" : "Requested quantity"
+                }
+                style={s.input}
+                value={kind === "deal" ? guests : quantity}
+                keyboardType="number-pad"
+                onChangeText={(v) => {
+                  if (kind === "deal") setGuests(v);
+                  else setQuantity(v);
+                  key.current = "";
+                }}
+              />
+            </>
+          )}
+          {needsAddress(selected.category) && (
+            <>
+              <Text style={s.label}>
+                {kind === "order" ? "Delivery address" : "Where to perform"}
+              </Text>
+              <TextInput
+                accessibilityLabel={
+                  kind === "order" ? "Delivery address" : "Where to perform"
+                }
                 style={s.input}
                 value={deliveryAddress}
                 maxLength={300}
@@ -292,9 +306,13 @@ export default function WeddingMarketplace({
                   key.current = "";
                 }}
               />
-              <Text style={s.label}>Deliver by · HH:MM</Text>
+              <Text style={s.label}>
+                {kind === "order" ? "Deliver by" : "Start time"} · HH:MM
+              </Text>
               <TextInput
-                accessibilityLabel="Delivery time"
+                accessibilityLabel={
+                  kind === "order" ? "Delivery time" : "Start time"
+                }
                 style={s.input}
                 value={deliveryTime}
                 maxLength={5}
@@ -353,7 +371,7 @@ export default function WeddingMarketplace({
           <Text style={s.price}>{money(booking.total)}</Text>
           {booking.deliveryAddress && (
             <Text style={s.text}>
-              Deliver by {booking.deliveryTime} to {booking.deliveryAddress}
+              {booking.deliveryTime} at {booking.deliveryAddress}
             </Text>
           )}
           {booking.note && <Text style={s.text}>{booking.note}</Text>}
@@ -368,8 +386,8 @@ export default function WeddingMarketplace({
         </View>
       ))}
       <Text style={s.text}>
-        Own a shop? Register and manage it in the web app’s shop dashboard. This
-        app does not collect payments.
+        Rent out a place, perform or run a shop? Register and manage it in the
+        web app’s dashboard. This app does not collect payments.
       </Text>
     </View>
   );

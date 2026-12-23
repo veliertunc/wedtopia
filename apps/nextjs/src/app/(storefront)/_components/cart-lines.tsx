@@ -4,12 +4,14 @@ import Link from "next/link";
 
 import type { CartItem } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
-import { cartTotal, serviceKind } from "@acme/api/weddings/marketplace";
+import {
+  cartTotal,
+  needsAddress,
+  serviceKind,
+} from "@acme/api/weddings/marketplace";
 
-const detailsLink = (item: CartItem) =>
-  item.category === "Venues"
-    ? `/places/${item.listingId}`
-    : `/shops/${item.shopId}`;
+import { detailsPath } from "../_lib/sections";
+
 export default function CartLines({
   items,
   onRemove,
@@ -27,7 +29,9 @@ export default function CartLines({
             <li key={item.key}>
               <div>
                 <h2>
-                  <Link href={detailsLink(item)}>{item.title}</Link>
+                  <Link href={detailsPath({ ...item, id: item.listingId })}>
+                    {item.title}
+                  </Link>
                 </h2>
                 <p>
                   {item.businessName} · {item.day} ·{" "}
@@ -35,11 +39,14 @@ export default function CartLines({
                     ? `${item.guests} guests`
                     : item.category === "Venues"
                       ? "whole day"
-                      : `${item.quantity} × ${money(item.price)}`}
+                      : kind === "performance"
+                        ? item.category
+                        : `${item.quantity} × ${money(item.price)}`}
                 </p>
-                {kind === "order" && (
+                {needsAddress(item.category) && (
                   <p>
-                    Deliver by {item.deliveryTime} to {item.deliveryAddress}
+                    {kind === "order" ? "Deliver by" : "Starts at"}{" "}
+                    {item.deliveryTime}, {item.deliveryAddress}
                   </p>
                 )}
                 {item.note && <p className="ws-text">{item.note}</p>}

@@ -5,21 +5,24 @@ import Link from "next/link";
 
 import { authClient } from "~/auth/client";
 
-/** Shows who is signed in, or lets a couple sign in or join, or a shop sign in. */
+/** Shows who is signed in, or lets a couple sign in or join, or a business sign in. */
 export default function SignInPanel({
   discordEnabled,
   callbackURL,
   onChange,
   shop = false,
+  join = false,
 }: {
   discordEnabled: boolean;
   callbackURL: string;
   onChange?: () => void;
-  /** Shops register on their own page, so this panel only signs them in. */
+  /** Businesses register on their own pages, so this panel only signs them in. */
   shop?: boolean;
+  /** Start with the form for a new couple account. */
+  join?: boolean;
 }) {
   const { data: session, isPending } = authClient.useSession();
-  const [joining, setJoining] = useState(false);
+  const [joining, setJoining] = useState(join);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,7 +80,7 @@ export default function SignInPanel({
     >
       <p>
         {shop
-          ? "Sign in with your shop account."
+          ? "Sign in with your business account."
           : joining
             ? "Create your couple account."
             : "Sign in to send requests and agree deals."}
@@ -123,8 +126,8 @@ export default function SignInPanel({
           {joining ? "Create account" : "Sign in"}
         </button>
         {shop ? (
-          <Link className="w-link" href="/shops/register">
-            Register a new shop
+          <Link className="w-link" href="/register">
+            Register a new business
           </Link>
         ) : (
           <button

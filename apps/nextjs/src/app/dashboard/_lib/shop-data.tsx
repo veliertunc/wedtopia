@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { ShopDashboard } from "@acme/api/weddings/marketplace";
 
 import { api } from "../../weddings/api";
+import { businessWords } from "./business";
 
 interface ShopState {
   data: ShopDashboard | null;
@@ -85,5 +86,5 @@ export function useShop() {
   const { data, ...state } = useShopState();
   const shop = data?.shops[0];
   if (!data || !shop) throw new Error("The shop has not loaded yet.");
-  return { ...state, data, shop };
+  return { ...state, data, shop, words: businessWords[shop.kind] };
 }

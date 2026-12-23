@@ -9,6 +9,7 @@ if (!password || password.length < 8)
 const suppliers = [
   {
     name: "Bosphorus Venues",
+    kind: "place",
     email: "venues@demo.example",
     about:
       "Family-run venues along the Bosphorus and in the old city, with an on-site host for every ceremony.",
@@ -34,7 +35,26 @@ const suppliers = [
     ],
   },
   {
+    name: "Golden Horn Quintet",
+    kind: "performer",
+    email: "band@demo.example",
+    about:
+      "Five musicians playing Turkish classics, jazz and dance-floor favourites at weddings since 2012.",
+    listings: [
+      {
+        title: "Evening live set",
+        category: "Bands",
+        price: 38000,
+        stock: 1,
+        capacity: 1,
+        description:
+          "Three hours of live music with two breaks, including sound system and a first-dance request.",
+      },
+    ],
+  },
+  {
     name: "Peony & Thyme Florist",
+    kind: "shop",
     email: "flowers@demo.example",
     about:
       "A small Cihangir flower studio working with seasonal blooms from local growers.",
@@ -61,6 +81,7 @@ const suppliers = [
   },
   {
     name: "Long Table Kitchen",
+    kind: "shop",
     email: "kitchen@demo.example",
     about:
       "Cooks and pastry chefs preparing generous Anatolian menus and wedding cakes for up to 300 guests.",
@@ -106,7 +127,7 @@ async function call(path, { body, cookie } = {}) {
     return { response, data: await response.json() };
   }
 }
-for (const { name, email, about, listings } of suppliers) {
+for (const { name, kind, email, about, listings } of suppliers) {
   let session = await call("auth/sign-up/email", {
     body: { name, email, password },
   });
@@ -129,6 +150,7 @@ for (const { name, email, about, listings } of suppliers) {
     (
       await request("shop-register", {
         name,
+        kind,
         description: about,
         contact: email,
         city: "Istanbul",

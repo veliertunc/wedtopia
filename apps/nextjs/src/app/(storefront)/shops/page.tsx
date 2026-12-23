@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { liveCategories } from "@acme/api/weddings/marketplace";
+import { kindCategories } from "@acme/api/weddings/marketplace";
 
 import type { SearchParams } from "../_lib/gateway";
 import CategoryArt from "../_components/category-art";
 import { readList, readQuery } from "../_lib/gateway";
+import { RegisterPrompt } from "../../weddings/account-links";
 
 export const metadata: Metadata = {
   title: "Wedding shops — Wedtopia",
@@ -18,7 +19,7 @@ export default async function ShopsPage({
   searchParams: SearchParams;
 }) {
   const query = await readQuery(searchParams);
-  const categories = liveCategories.filter((c) => c !== "Venues");
+  const categories = kindCategories.shop;
   const category = categories.find((c) => c === query("category")) ?? "";
   const { data, error } = await readList("shops", {
     category,
@@ -27,6 +28,7 @@ export default async function ShopsPage({
   return (
     <>
       <h1>Shops for the details</h1>
+      <RegisterPrompt kind="shop" />
       <form className="wm-search ws-two">
         <label>
           What are you looking for?

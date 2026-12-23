@@ -6,11 +6,12 @@ import Link from "next/link";
 import { money } from "@acme/api/weddings/domain";
 import { photoUrl, priceUnit } from "@acme/api/weddings/marketplace";
 
+import { capital } from "../_lib/business";
 import { useShop } from "../_lib/shop-data";
 
 const views = ["All", "Published", "Hidden"] as const;
 export default function ProductsPage() {
-  const { data, busy, save } = useShop();
+  const { data, busy, save, words } = useShop();
   const [search, setSearch] = useState("");
   const [view, setView] = useState<(typeof views)[number]>("All");
   const [selected, setSelected] = useState<string[]>([]);
@@ -27,22 +28,22 @@ export default function ProductsPage() {
     const saved = await save(
       "listing",
       { operation: publish ? "publish" : "archive", ids },
-      `${ids.length === 1 ? "Product" : `${ids.length} products`} ${publish ? "published" : "hidden"}.`,
+      `${ids.length === 1 ? capital(words.item) : `${ids.length} ${words.items}`} ${publish ? "published" : "hidden"}.`,
     );
     if (saved) setSelected([]);
   };
   return (
     <>
-      <h1>Products</h1>
+      <h1>{capital(words.items)}</h1>
       <div className="w-modal-actions">
         <Link className="w-button w-dark" href="/dashboard/products/new">
-          Add a product
+          Add {words.item === "act" ? "an" : "a"} {words.item}
         </Link>
       </div>
       {!data.listings.length ? (
         <div className="w-empty">
-          <h2>No products yet.</h2>
-          <p>Add a bouquet, a menu, a place, or anything couples can book.</p>
+          <h2>No {words.items} yet.</h2>
+          <p>Add your first one so couples can find and book you.</p>
         </div>
       ) : (
         <>
@@ -99,7 +100,7 @@ export default function ProductsPage() {
               </button>
             ))}
           </div>
-          {!products.length && <p>No products match.</p>}
+          {!products.length && <p>No {words.items} match.</p>}
           <ul className="wd-products">
             {products.map((product) => (
               <li key={product.id}>
@@ -183,7 +184,7 @@ export default function ProductsPage() {
                       void save(
                         "listing",
                         { operation: "delete", id: product.id },
-                        "Product deleted.",
+                        `${capital(words.item)} deleted.`,
                       );
                     }}
                   >

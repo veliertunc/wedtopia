@@ -31,7 +31,7 @@ test(
     const expectStatus = (status) => (error) =>
       error instanceof MarketplaceError && error.status === status;
     await fixture.db.insert(user).values(
-      ["florist", "tailor", "couple"].map((id) => ({
+      ["florist", "tailor", "band", "couple"].map((id) => ({
         id,
         name: id,
         email: `${id}@example.invalid`,
@@ -239,6 +239,73 @@ test(
       await assert.rejects(readPhoto(copied, fixture.db), expectStatus(404));
       assert.equal((await view()).length, 8);
     });
+    await t.test(
+      "performers register and are booked for a time and place",
+      async () => {
+        assert.equal(shop.kind, "shop");
+        await assert.rejects(
+          call("shop-register", "band", { ...profile, kind: "circus" }),
+        );
+        const { shop: band } = await call("shop-register", "band", {
+          ...profile,
+          name: "Fixture quintet",
+          kind: "performer",
+        });
+        assert.equal(band.kind, "performer");
+        const { listing: act } = await call("listing", "band", {
+          ...product,
+          shopId: band.id,
+          title: "Evening live set",
+          category: "Bands",
+          stock: 1,
+          publish: true,
+        });
+        const found = async (kind) =>
+          (await call("marketplace", null, null, `?kind=${kind}`)).listings.map(
+            (l) => l.id,
+          );
+        assert.deepEqual(await found("performer"), [act.id]);
+        assert.equal((await found("shop")).includes(act.id), false);
+        const shops = (await call("shops", null)).shops.map((s) => s.id);
+        assert.equal(shops.includes(band.id), false);
+        assert.equal(
+          (await call("shop", null, null, `?id=${band.id}`)).shop.kind,
+          "performer",
+        );
+
+        const request = (changes) =>
+          call("reservation", "couple", {
+            ...order(act.id),
+            quantity: 1,
+            ...changes,
+          });
+        await assert.rejects(
+          request({ deliveryAddress: undefined }),
+          expectStatus(400),
+        );
+        await assert.rejects(request({ quantity: 2 }), expectStatus(400));
+        const first = (await request()).booking;
+        const second = (await request()).booking;
+        const confirm = (id) =>
+          call("booking-decision", "band", { id, decision: "confirmed" });
+        await confirm(first.id);
+        // A band cannot play two weddings on one day.
+        await assert.rejects(confirm(second.id), expectStatus(409));
+
+        await call("listing", "band", { operation: "archive", ids: [act.id] });
+        const { name, contact, city, description } = band;
+        const details = { id: band.id, name, contact, city, description };
+        assert.equal(
+          (await call("shop-profile", "band", details)).shop.kind,
+          "performer",
+        );
+        assert.equal(
+          (await call("shop-profile", "band", { ...details, kind: "shop" }))
+            .shop.kind,
+          "shop",
+        );
+      },
+    );
     await t.test("bulk changes and deletion protect history", async () => {
       const { listing: draft } = await call("listing", "florist", {
         ...product,

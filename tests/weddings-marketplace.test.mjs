@@ -53,10 +53,11 @@ test("rental totals use integer quantities and remain within PostgreSQL integer 
   ])
     assert.throws(() => bookingTotal(price, quantity));
 });
-test("flowers are ordered, food is negotiated and everything else is rented", () => {
+test("flowers are ordered, food is negotiated, bands perform and the rest is rented", () => {
   assert.equal(serviceKind("Flowers"), "order");
   assert.equal(serviceKind("Catering"), "deal");
   assert.equal(serviceKind("Pastry"), "deal");
+  assert.equal(serviceKind("Bands"), "performance");
   assert.equal(
     liveCategories.filter((c) => serviceKind(c) === "rental").length,
     6,

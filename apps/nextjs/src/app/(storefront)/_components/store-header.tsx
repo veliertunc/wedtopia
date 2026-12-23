@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useCart } from "../_lib/cart-store";
+import { AccountLinks } from "../../weddings/account-links";
 
 const links = [
   ["/places", "Places"],
+  ["/bands", "Bands"],
   ["/shops", "Shops"],
   ["/weddings/marketplace", "My requests"],
 ] as const;
@@ -30,6 +32,7 @@ export default function StoreHeader() {
           Cart <span className="w-count">{cart.length}</span>
         </Link>
       </nav>
+      <AccountLinks />
     </header>
   );
 }

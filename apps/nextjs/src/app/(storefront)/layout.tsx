@@ -24,7 +24,7 @@ export default function StorefrontLayout({
           payment is collected online.
         </p>
         <p>
-          Own a shop? <Link href="/shops/register">Register it</Link> or{" "}
+          Own a business? <Link href="/register">Register it</Link> or{" "}
           <Link href="/dashboard">open your dashboard</Link>.
         </p>
       </footer>

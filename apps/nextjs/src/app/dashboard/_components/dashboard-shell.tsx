@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { awaitingShop } from "@acme/api/weddings/marketplace";
 
 import { authClient } from "~/auth/client";
+import { businessWords, capital } from "../_lib/business";
 import { ShopProvider, useShopState } from "../_lib/shop-data";
 import SignInPanel from "../../weddings/sign-in-panel";
 
@@ -13,13 +14,15 @@ const links = [
   ["/dashboard", "Overview"],
   ["/dashboard/products", "Products"],
   ["/dashboard/orders", "Orders"],
-  ["/dashboard/profile", "Shop details"],
+  ["/dashboard/profile", "Details"],
 ] as const;
 
 function Header({
   waiting,
+  items = "Products",
   onNavigate,
 }: {
+  items?: string;
   waiting?: number;
   onNavigate?: () => void;
 }) {
@@ -30,7 +33,7 @@ function Header({
         wedtopia.
       </Link>
       {waiting !== undefined && (
-        <nav className="ws-nav" aria-label="Shop dashboard">
+        <nav className="ws-nav" aria-label="Dashboard">
           {links.map(([href, label]) => (
             <Link
               key={href}
@@ -46,7 +49,7 @@ function Header({
                   : undefined
               }
             >
-              {label}
+              {label === "Products" ? items : label}
               {href === "/dashboard/orders" && waiting > 0 && (
                 <>
                   {" "}
@@ -69,10 +72,12 @@ function Loaded({
 }) {
   const { data, status, clearStatus, reload } = useShopState();
   const waiting = data && awaitingShop(data);
+  const kind = data?.shops[0]?.kind;
   return (
     <>
       <Header
         onNavigate={clearStatus}
+        items={kind && capital(businessWords[kind].items)}
         waiting={
           data?.shops.length && waiting
             ? waiting.bookings.length + waiting.deals.length
@@ -91,20 +96,20 @@ function Loaded({
               Try again
             </button>
           ) : (
-            <p>Opening your shop…</p>
+            <p>Opening your dashboard…</p>
           )
         ) : data.shops.length ? (
           children
         ) : (
           <div className="w-empty">
-            <h1>This account has no shop yet.</h1>
+            <h1>This account has no business yet.</h1>
             <p>
-              Shops and couples use separate accounts. Open a shop, or sign out
-              and use your shop account.
+              Businesses and couples use separate accounts. Register your
+              business, or sign out and use your business account.
             </p>
             <div className="w-modal-actions ws-center">
-              <Link className="w-button w-dark" href="/shops/register">
-                Open a shop
+              <Link className="w-button w-dark" href="/register">
+                Register a business
               </Link>
             </div>
           </div>
@@ -140,7 +145,7 @@ export default function DashboardShell({
         <>
           <Header />
           <main className="wm-content">
-            <h1>Shop dashboard</h1>
+            <h1>Business dashboard</h1>
             {isPending ? <p>Loading…</p> : account}
           </main>
         </>

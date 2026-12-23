@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 
-import { and, desc, eq, inArray, ne, sql } from "@acme/db";
+import { and, desc, eq, inArray, sql } from "@acme/db";
 import {
   rentalBookings,
   rentalListings,
@@ -9,7 +9,12 @@ import {
 } from "@acme/db/wedding-marketplace";
 
 import type { Executor, MarketplaceResult } from "./service-shared";
-import { availableUnits, liveCategories } from "./marketplace";
+import {
+  availableUnits,
+  businessKinds,
+  kindCategories,
+  liveCategories,
+} from "./marketplace";
 import { withPhotos } from "./photos";
 import { daySchema, MarketplaceError, reply } from "./service-shared";
 
@@ -33,6 +38,7 @@ const listingFields = {
 };
 const shopFields = {
   id: weddingShops.id,
+  kind: weddingShops.kind,
   name: weddingShops.name,
   contact: weddingShops.contact,
   city: weddingShops.city,
@@ -116,10 +122,14 @@ export async function catalog(
       .max(100)
       .parse(query.get("city") ?? "");
     const category = z.enum(liveCategories).nullable().parse(param("category"));
+    const kind = z.enum(businessKinds).nullable().parse(param("kind"));
     const filters = [
       eq(rentalListings.published, true),
       city ? sql`lower(${rentalListings.city}) = lower(${city})` : undefined,
       category ? eq(rentalListings.category, category) : undefined,
+      kind
+        ? inArray(rentalListings.category, [...kindCategories[kind]])
+        : undefined,
     ];
     if (action === "marketplace") {
       const listings = await db
@@ -133,7 +143,7 @@ export async function catalog(
         day,
       });
     }
-    // Ceremony places have their own pages, so they do not make a shop.
+    // Places and performers have their own pages, so they do not make a shop.
     const shops = await db
       .select({
         ...shopFields,
@@ -147,7 +157,12 @@ export async function catalog(
       })
       .from(weddingShops)
       .innerJoin(rentalListings, eq(rentalListings.shopId, weddingShops.id))
-      .where(and(...filters, ne(rentalListings.category, "Venues")))
+      .where(
+        and(
+          ...filters,
+          inArray(rentalListings.category, [...kindCategories.shop]),
+        ),
+      )
       .groupBy(weddingShops.id)
       .orderBy(desc(weddingShops.createdAt))
       .limit(100);

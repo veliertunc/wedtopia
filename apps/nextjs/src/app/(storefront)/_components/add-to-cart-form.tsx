@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 
 import type { LiveRental } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
-import { availabilityText, serviceKind } from "@acme/api/weddings/marketplace";
+import {
+  availabilityText,
+  needsAddress,
+  serviceKind,
+} from "@acme/api/weddings/marketplace";
 
 import { addToCart } from "../_lib/cart-store";
 import { useSavedPlan } from "../_lib/saved-plan";
@@ -25,6 +29,8 @@ export default function AddToCartForm({
   const router = useRouter();
   const kind = serviceKind(listing.category);
   const isPlace = listing.category === "Venues";
+  const performs = kind === "performance";
+  const hasAddress = needsAddress(listing.category);
   // Until someone types, fill gaps from the wedding they are already planning.
   const plan = useSavedPlan();
   const [dayInput, setDay] = useState<string>();
@@ -36,7 +42,9 @@ export default function AddToCartForm({
   const [quantity, setQuantity] = useState("1");
   const [note, setNote] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [deliveryTime, setDeliveryTime] = useState("10:00");
+  const [deliveryTime, setDeliveryTime] = useState(
+    performs ? "19:00" : "10:00",
+  );
   const [availability, setAvailability] = useState<{
     day: string;
     units: number | null;
@@ -62,7 +70,7 @@ export default function AddToCartForm({
 
   const units = availability?.day === day ? availability.units : undefined;
   const needsGuests = isPlace || kind === "deal";
-  const count = isPlace || kind === "deal" ? 1 : Number(quantity) || 0;
+  const count = needsGuests || performs ? 1 : Number(quantity) || 0;
   return (
     <form
       className="ws-form"
@@ -85,8 +93,8 @@ export default function AddToCartForm({
               ? `Ceremony for ${guests} guests. ${note}`
               : note
             ).trim(),
-            deliveryAddress: kind === "order" ? deliveryAddress.trim() : "",
-            deliveryTime: kind === "order" ? deliveryTime : "",
+            deliveryAddress: hasAddress ? deliveryAddress.trim() : "",
+            deliveryTime: hasAddress ? deliveryTime : "",
           });
           router.push("/cart");
         } catch (error) {
@@ -117,7 +125,7 @@ export default function AddToCartForm({
               onChange={(e) => setGuests(e.target.value)}
             />
           </label>
-        ) : (
+        ) : performs ? null : (
           <label>
             Quantity
             <input
@@ -130,10 +138,10 @@ export default function AddToCartForm({
             />
           </label>
         )}
-        {kind === "order" && (
+        {hasAddress && (
           <>
             <label>
-              Delivery address
+              {performs ? "Where to perform" : "Delivery address"}
               <input
                 required
                 minLength={5}
@@ -144,7 +152,7 @@ export default function AddToCartForm({
               />
             </label>
             <label>
-              Deliver by
+              {performs ? "Start time" : "Deliver by"}
               <input
                 type="time"
                 required
@@ -163,7 +171,9 @@ export default function AddToCartForm({
             placeholder={
               kind === "deal"
                 ? "Menu or cake ideas, dietary needs, serving time…"
-                : "Optional"
+                : performs
+                  ? "Optional: first dance, favourite songs, stage or garden"
+                  : "Optional"
             }
             value={note}
             onChange={(e) => setNote(e.target.value)}

@@ -4,9 +4,10 @@ Wedtopia is a wedding booking platform. Couples can:
 
 - rent a place for their ceremony, along with vehicles, equipment, installations, dresses and costumes
 - order bouquets and flowers from flower shops, delivered on the day
+- book bands, DJs, musicians and dancers
 - negotiate deals with cooking and pastry firms
 
-Shops register their own account at `/shops/register`, then add products, confirm orders and make offers in `/dashboard`.
+Places, bands and shops register their own account at `/register`, then add what they offer, confirm orders and make offers in `/dashboard`.
 
 ## Quick start
 

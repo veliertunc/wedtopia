@@ -118,7 +118,7 @@ Model identifiers and cost weights are deployment configuration, not frozen clai
 
 ## Authentication
 
-Browsing is public. Everything else needs an account: people join with an email address and password, or with Discord when both Discord variables are set. Shops and couples use separate accounts. Shops register at `/shops/register`, which creates the account and its shop together. An account becomes a shop account by owning a shop: it can no longer place orders, and an account that already has wedding requests cannot open one. The browser signs in on the web app; the gateway validates the same session cookie, so `AUTH_SECRET` and the database must be the same for both. Mobile signs in against the gateway through its own Better Auth client.
+Browsing is public. Everything else needs an account: people join with an email address and password, or with Discord when both Discord variables are set. Signed-out visitors see **Sign in** and **Register** in the header. `/register` offers a couple account or a business account: a place (`/places/register`), a band or other performer (`/bands/register`) or a shop (`/shops/register`). Each business form creates the account and its business (a `wedding_shops` row) together. An account that owns a business can no longer place orders, and an account that already has wedding requests cannot register one. The business's `kind` sets the wording and default category, not what it may list, and can be changed under Details. The browser signs in on the web app; the gateway validates the same session cookie, so `AUTH_SECRET` and the database must be the same for both. Mobile signs in against the gateway through its own Better Auth client.
 
 `AUTH_BASE_URL` is each app's own public origin outside Vercel. Email addresses are not verified and there is no password reset yet, because no email provider is configured. For that reason password and Discord accounts are never merged automatically.
 
@@ -148,24 +148,28 @@ Suppliers see the couple's name with each request. They see the email address on
 
 ## Web routes
 
-| Route                                           | Purpose                                                           |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| `/places`                                       | Ceremony places; filter by `ceremonyDate`, `city` and `guests`    |
-| `/places/[id]`                                  | One place                                                         |
-| `/places/[id]/book`                             | Add the place to the cart; accepts `?ceremonyDate=` and `guests=` |
-| `/shops`                                        | Every other shop; filter by `category` and `city`                 |
-| `/shops/[shopId]`                               | One shop with its description and products                        |
-| `/shops/[shopId]/products/[productId]/purchase` | Add a product or service to the cart                              |
-| `/cart`                                         | Items in the cart                                                 |
-| `/cart/purchase`                                | Sign in and place the order                                       |
-| `/weddings`                                     | Planner and inspiration collection                                |
-| `/weddings/marketplace`                         | My requests                                                       |
-| `/shops/register`                               | Create a shop account                                             |
-| `/dashboard`                                    | Shop overview: requests to answer, upcoming dates, sales          |
-| `/dashboard/products`                           | Search, publish, hide, duplicate and delete products              |
-| `/dashboard/products/new`, `/[id]`              | Add (optionally `?copy=<id>`) or edit a product                   |
-| `/dashboard/orders`                             | Confirm orders and negotiate deals                                |
-| `/dashboard/profile`                            | Shop name, description, contact and city                          |
+| Route                                                    | Purpose                                                                            |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/places`                                                | Ceremony places; filter by `ceremonyDate`, `city` and `guests`                     |
+| `/places/[id]`                                           | One place                                                                          |
+| `/places/[id]/book`                                      | Add the place to the cart; accepts `?ceremonyDate=` and `guests=`                  |
+| `/shops`                                                 | Every other shop; filter by `category` and `city`                                  |
+| `/shops/[shopId]`                                        | One shop with its description and products                                         |
+| `/shops/[shopId]/products/[productId]/purchase`          | Add a product or service to the cart                                               |
+| `/cart`                                                  | Items in the cart                                                                  |
+| `/cart/purchase`                                         | Sign in and place the order                                                        |
+| `/weddings`                                              | Planner and inspiration collection                                                 |
+| `/weddings/marketplace`                                  | My requests                                                                        |
+| `/bands`                                                 | Bands, DJs, musicians and dancers; filter by `ceremonyDate`, `city` and `category` |
+| `/bands/[id]`, `/bands/[id]/book`                        | One act, and adding it to the cart with an address and start time                  |
+| `/sign-in`                                               | Sign in, then continue to the dashboard or to the couple's requests                |
+| `/register`, `/register/couple`                          | Choose a kind of account; register as a couple                                     |
+| `/places/register`, `/bands/register`, `/shops/register` | Register a business                                                                |
+| `/dashboard`                                             | Shop overview: requests to answer, upcoming dates, sales                           |
+| `/dashboard/products`                                    | Search, publish, hide, duplicate and delete products                               |
+| `/dashboard/products/new`, `/[id]`                       | Add (optionally `?copy=<id>`) or edit a product                                    |
+| `/dashboard/orders`                                      | Confirm orders and negotiate deals                                                 |
+| `/dashboard/profile`                                     | Shop name, description, contact and city                                           |
 
 Next.js requires one parameter name per path level, so the shop folder is `[shopId]` everywhere. The pages live in `apps/nextjs/src/app/(storefront)` and render catalogue data on the server.
 
@@ -177,9 +181,9 @@ The live marketplace is separate from the sample inspiration collection. Couples
 
 After applying the additive schema configuration, these gateway endpoints are available:
 
-- `GET marketplace?day=YYYY-MM-DD&city=Istanbul&category=Flowers`: published listings with remaining confirmed inventory for that day. Day, city and category are optional; `available` is only returned with a day. Returns the latest 100 matches; no sample fallback.
+- `GET marketplace?day=YYYY-MM-DD&city=Istanbul&category=Flowers`: published listings with remaining confirmed inventory for that day. `kind=performer` finds all kinds of performers. Day, city, category and kind are optional; `available` is only returned with a day. Returns the latest 100 matches; no sample fallback.
 - `GET supplier`: everything on the signed-in shop's dashboard. Open requests come first.
-- `POST shop-register`: open the account's one shop. Repeating it with the same name returns the same shop.
+- `POST shop-register`: register the account's one business, with `kind` `place`, `performer` or `shop` (default). Repeating it with the same name returns the same business.
 - `GET product?id=&day=`, `GET shops?city=&category=`, `GET shop?id=&day=`: public details behind the storefront pages.
 - `GET photo?id=`: one product photo, cached permanently.
 - `POST photo-add`: add a photo to an owned product, as base64 `data` or `copyOf` another of the shop's photos.

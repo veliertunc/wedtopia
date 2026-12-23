@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import type { SearchParams } from "../_lib/gateway";
 import ListingCard from "../_components/listing-card";
 import { readList, readQuery } from "../_lib/gateway";
+import { RegisterPrompt } from "../../weddings/account-links";
 
 export const metadata: Metadata = {
   title: "Ceremony places — Wedtopia",
@@ -31,6 +32,7 @@ export default async function PlacesPage({
   return (
     <>
       <h1>Places for your ceremony</h1>
+      <RegisterPrompt kind="place" />
       <form className="wm-search">
         <label>
           Ceremony date

@@ -9,6 +9,7 @@ import { money, readWeddingPlan } from "@acme/api/weddings/domain";
 import { committedTotal } from "@acme/api/weddings/marketplace";
 
 import { authClient } from "~/auth/client";
+import { AccountLinks } from "../account-links";
 import { api } from "../api";
 import SignInPanel from "../sign-in-panel";
 import BookingCard from "./booking-card";
@@ -111,10 +112,12 @@ export default function MarketplaceApp({
         </a>
         <nav aria-label="Main navigation">
           <Link href="/places">Places</Link>
+          <Link href="/bands">Bands</Link>
           <Link href="/shops">Shops</Link>
           <Link href="/cart">Cart</Link>
           <a href="/weddings">Your wedding</a>
         </nav>
+        <AccountLinks />
       </header>
       <section className="wm-intro">
         <span className="w-eyebrow w-green">THE PEOPLE BEHIND YOUR DAY</span>
@@ -124,8 +127,9 @@ export default function MarketplaceApp({
           <em>Real connections.</em>
         </h1>
         <p>
-          Rent your place, order bouquets and flowers, and agree a menu with
-          cooking and pastry firms, all from the people who make it happen.
+          Rent your place, book a band, order bouquets and flowers, and agree a
+          menu with cooking and pastry firms, all from the people who make it
+          happen.
         </p>
         <small>
           Supplier-entered listings are not independently verified. Confirm all
@@ -226,8 +230,8 @@ export default function MarketplaceApp({
           wedtopia.
         </a>
         <p>
-          Own a shop? Your orders are in the{" "}
-          <Link href="/dashboard">shop dashboard</Link>.
+          Own a business? <Link href="/register">Register it</Link> or{" "}
+          <Link href="/dashboard">open your dashboard</Link>.
         </p>
       </footer>
     </main>

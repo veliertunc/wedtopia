@@ -1,21 +1,26 @@
-import type { Shop } from "@acme/api/weddings/marketplace";
+import type { BusinessKind, Shop } from "@acme/api/weddings/marketplace";
+
+import { businessWords } from "../_lib/business";
 
 export type ShopProfile = Pick<
   Shop,
   "name" | "description" | "contact" | "city"
 >;
-/** The public shop details, shared by registration and the dashboard. */
+/** The public business details, shared by registration and the dashboard. */
 export default function ShopFields({
+  kind,
   value,
   onChange,
 }: {
+  kind: BusinessKind;
   value: ShopProfile;
   onChange: (value: ShopProfile) => void;
 }) {
+  const words = businessWords[kind];
   return (
     <div className="w-plan-fields">
       <label>
-        Shop name
+        {words.name}
         <input
           required
           minLength={2}
@@ -47,12 +52,12 @@ export default function ShopFields({
         />
       </label>
       <label className="ws-wide">
-        About the shop
+        About
         <textarea
           required
           minLength={20}
           maxLength={2000}
-          placeholder="What you make or rent out, and what makes it special"
+          placeholder={words.about}
           value={value.description}
           onChange={(e) => onChange({ ...value, description: e.target.value })}
         />

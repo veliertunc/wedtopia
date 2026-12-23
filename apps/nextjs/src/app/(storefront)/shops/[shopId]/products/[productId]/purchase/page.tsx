@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { money } from "@acme/api/weddings/domain";
-import { priceUnit } from "@acme/api/weddings/marketplace";
+import { categoryKind, priceUnit } from "@acme/api/weddings/marketplace";
 
 import type { SearchParams } from "../../../../../_lib/gateway";
 import AddToCartForm from "../../../../../_components/add-to-cart-form";
 import PhotoGallery from "../../../../../_components/photo-gallery";
 import { readProduct, readQuery } from "../../../../../_lib/gateway";
+import { detailsPath } from "../../../../../_lib/sections";
 
 export const metadata: Metadata = { title: "Add to cart — Wedtopia" };
 export default async function PurchaseProductPage({
@@ -21,7 +22,8 @@ export default async function PurchaseProductPage({
   const { shopId, productId } = await params;
   const { listing, shop } = await readProduct(productId);
   if (shop.id !== shopId) notFound();
-  if (listing.category === "Venues") redirect(`/places/${listing.id}/book`);
+  if (categoryKind(listing.category) !== "shop")
+    redirect(`${detailsPath(listing)}/book`);
   const query = await readQuery(searchParams);
   return (
     <>

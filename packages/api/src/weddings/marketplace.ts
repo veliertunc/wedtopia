@@ -1,30 +1,52 @@
+/** What a business mainly offers. It sets the wording; any business can list anything. */
+export const businessKinds = ["place", "performer", "shop"] as const;
+export type BusinessKind = (typeof businessKinds)[number];
+export const kindCategories = {
+  place: ["Venues"],
+  performer: ["Bands", "DJs", "Musicians", "Dancers"],
+  shop: [
+    "Flowers",
+    "Catering",
+    "Pastry",
+    "Dresses",
+    "Suits & costumes",
+    "Vehicles",
+    "Equipment",
+    "Installations",
+  ],
+} as const;
 export const liveCategories = [
-  "Venues",
-  "Vehicles",
-  "Equipment",
-  "Installations",
-  "Dresses",
-  "Suits & costumes",
-  "Flowers",
-  "Catering",
-  "Pastry",
+  ...kindCategories.place,
+  ...kindCategories.performer,
+  ...kindCategories.shop,
 ] as const;
+/** Which part of the site a listing belongs to. */
+export const categoryKind = (category: string): BusinessKind =>
+  businessKinds.find((kind) =>
+    kindCategories[kind].some((c) => c === category),
+  ) ?? "shop";
 /**
  * - rental: a place or item borrowed for one day
  * - order: goods made for the day and delivered (bouquets, flowers)
  * - deal: a service priced by agreement (cooking and pastry firms)
+ * - performance: a band or other act that comes to the event for a set price
  */
-export type ServiceKind = "rental" | "order" | "deal";
+export type ServiceKind = "rental" | "order" | "deal" | "performance";
 export function serviceKind(category: string): ServiceKind {
   if (category === "Flowers") return "order";
+  if (categoryKind(category) === "performer") return "performance";
   return category === "Catering" || category === "Pastry" ? "deal" : "rental";
 }
+/** Whether the supplier comes to the couple and must know where and when. */
+export const needsAddress = (category: string) =>
+  ["order", "performance"].includes(serviceKind(category));
 export function priceUnit(category: string) {
   if (category === "Venues") return "per day";
   return {
     rental: "per unit per day",
     order: "per item",
     deal: "per guest, guide price",
+    performance: "per event",
   }[serviceKind(category)];
 }
 /** What `available` / `stock` counts for a listing. */
@@ -33,6 +55,7 @@ export function stockUnit(category: string) {
     rental: "units",
     order: "items that day",
     deal: "events that day",
+    performance: "events that day",
   }[serviceKind(category)];
 }
 /** Only places and catered services depend on how many guests come. */
@@ -70,6 +93,7 @@ export const maxPhotoBytes = 1000000;
 export const photoUrl = (id: string) => `/api/weddings/photo?id=${id}`;
 export interface Shop {
   id: string;
+  kind: BusinessKind;
   name: string;
   contact: string;
   city: string;
@@ -302,7 +326,8 @@ export const maxCartItems = 20;
 /** Availability in words, such as "Available" or "3 items available". */
 export function availabilityText(category: string, available: number) {
   if (!available) return "Fully booked on this date";
-  if (hostsGuests(category)) return "Available on this date";
+  if (hostsGuests(category) || serviceKind(category) === "performance")
+    return "Available on this date";
   const unit = serviceKind(category) === "order" ? "item" : "unit";
   return `${available} ${unit}${available === 1 ? "" : "s"} available on this date`;
 }
@@ -336,7 +361,7 @@ export function checkoutRequest(items: CartItem[]) {
             ...common,
             quantity: item.quantity,
             note: item.note,
-            ...(kind === "order"
+            ...(needsAddress(item.category)
               ? {
                   deliveryAddress: item.deliveryAddress,
                   deliveryTime: item.deliveryTime,

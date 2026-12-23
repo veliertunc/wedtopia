@@ -3,6 +3,10 @@ import { photoUrl } from "@acme/api/weddings/marketplace";
 const icons: Record<string, string> = {
   Venues: "⌂",
   Vehicles: "↗",
+  Bands: "♫",
+  DJs: "♫",
+  Musicians: "♪",
+  Dancers: "✦",
   Flowers: "❀",
   Catering: "♨",
   Pastry: "♡",
