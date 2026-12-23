@@ -19,7 +19,7 @@ export default function PhotoGallery({
     <div className="max-w-[720px] min-w-0">
       {/* eslint-disable-next-line @next/next/no-img-element -- already resized when uploaded */}
       <img
-        className="aspect-[4/3] w-full rounded-[8px] object-cover"
+        className="shadow-card aspect-[4/3] w-full rounded-[8px] object-cover"
         src={photoUrl(current)}
         alt={title}
       />
@@ -27,7 +27,7 @@ export default function PhotoGallery({
         <div className="mt-2 flex flex-wrap gap-2">
           {photos.map((photo, index) => (
             <button
-              className="aria-pressed:border-ink h-[54px] w-[72px] overflow-hidden rounded-[6px] border-2 border-transparent"
+              className="aria-pressed:border-ink shadow-field h-[54px] w-[72px] overflow-hidden rounded-[6px] border-2 border-transparent"
               key={photo}
               type="button"
               aria-label={`Photo ${index + 1} of ${photos.length}`}

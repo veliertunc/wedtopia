@@ -35,7 +35,7 @@ export default function SupplierSuggestions({
       <ul className="mt-2.5 grid gap-2.5">
         {suggestions.map(({ category, best, reason, others }) => (
           <li
-            className="border-frame bg-cream flex gap-3.5 rounded-[8px] border p-3 max-[550px]:flex-col"
+            className="border-frame bg-cream shadow-card flex gap-3.5 rounded-[8px] border p-3 max-[550px]:flex-col"
             key={category}
           >
             <CategoryArt

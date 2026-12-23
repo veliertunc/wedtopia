@@ -20,7 +20,7 @@ export default function RegisterChoices({ home = false }: { home?: boolean }) {
     <ul className="mt-[25px] grid grid-cols-2 gap-5 max-[550px]:grid-cols-1">
       {choices.map(({ type, summary, register, title }) => (
         <li
-          className="flex flex-col items-start rounded-[8px] bg-[#f1f3eb] p-6"
+          className="shadow-card flex flex-col items-start rounded-[8px] bg-[#f1f3eb] p-6"
           key={register}
         >
           <h3 className={home ? "font-display text-[23px]/[1.2]" : ui.subtitle}>

@@ -186,7 +186,7 @@ export default function MarketplaceApp({
             deals cannot be cancelled here. Once a booking or deal is agreed,
             the supplier can see your email address.
           </p>
-          <div className="bg-sage my-5 flex flex-wrap gap-x-[35px] gap-y-2 rounded-[7px] px-[25px] py-5">
+          <div className="bg-sage shadow-card my-5 flex flex-wrap gap-x-[35px] gap-y-2 rounded-[7px] px-[25px] py-5">
             <span>
               Committed{" "}
               <strong>{money(committedTotal(bookings, deals))}</strong>

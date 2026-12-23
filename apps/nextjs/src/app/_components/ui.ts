@@ -8,7 +8,7 @@ export const page = `${site} flex flex-col`;
 export const main =
   "mx-auto w-full max-w-[1200px] flex-1 px-[30px] pt-[35px] pb-[70px] max-[550px]:px-5 max-[550px]:py-[25px]";
 export const header =
-  "relative mx-auto flex h-24 w-full max-w-[1440px] items-center justify-between gap-[25px] px-[5%] max-[760px]:h-[77px] max-[760px]:gap-3 max-[550px]:h-auto max-[550px]:flex-col max-[550px]:gap-1.5 max-[550px]:px-5 max-[550px]:py-[18px]";
+  "relative flex h-24 w-full items-center justify-between gap-[25px] bg-cream px-[calc(5%+max(0px,50%-720px))] shadow-card max-[760px]:h-[77px] max-[760px]:gap-3 max-[550px]:h-auto max-[550px]:flex-col max-[550px]:gap-1.5 max-[550px]:px-5 max-[550px]:py-[18px]";
 export const logo =
   "flex items-center gap-[11px] font-display text-[34px] font-bold tracking-[-1.5px] max-[760px]:text-[29px]";
 export const nav =
@@ -35,9 +35,9 @@ export const bodyText =
 
 // Actions
 const button =
-  "inline-flex items-center justify-center gap-3.5 rounded-[5px] border px-[23px] py-[15px] font-medium whitespace-nowrap transition duration-200 hover:-translate-y-px";
+  "inline-flex items-center justify-center gap-3.5 rounded-[5px] border px-[23px] py-[15px] font-medium whitespace-nowrap shadow-field transition duration-200 hover:-translate-y-px";
 const dark = "border-transparent bg-forest text-white hover:bg-forest-light";
-const outline = "border-leaf text-ink";
+const outline = "border-leaf bg-cream text-ink";
 const regular = `${button} text-[14px]`;
 const small = `${button} text-[12px]`;
 const dialog = `${small} max-[760px]:px-[15px] max-[760px]:py-3 max-[760px]:text-[10px]`;
@@ -56,9 +56,9 @@ export const actions =
 
 // Forms
 const control =
-  "w-full min-w-0 rounded-[4px] border border-frame bg-cream text-ink";
+  "w-full min-w-0 rounded-[4px] border border-frame bg-cream text-ink shadow-field";
 export const formCard =
-  "mt-[25px] max-w-[720px] rounded-[8px] border border-frame bg-panel px-[30px] pt-2.5 pb-[30px] max-[550px]:px-5 max-[550px]:pt-[5px] max-[550px]:pb-5";
+  "mt-[25px] max-w-[720px] rounded-[8px] border border-frame bg-panel px-[30px] shadow-card pt-2.5 pb-[30px] max-[550px]:px-5 max-[550px]:pt-[5px] max-[550px]:pb-5";
 export const fields =
   "mt-5 grid grid-cols-2 gap-[15px] max-[760px]:gap-3 max-[550px]:grid-cols-1";
 export const field = "flex flex-col gap-[7px] text-label";
@@ -73,12 +73,13 @@ export const searchInput = `${control} p-[13px]`;
 
 // Blocks
 export const status =
-  "my-5 rounded-[5px] border border-[#d8e0cb] bg-sage p-[18px] whitespace-pre-wrap [&[role=alert]]:text-alert";
-export const empty = "mt-5 rounded-[6px] bg-[#eef1e7] p-[35px] text-center";
+  "my-5 rounded-[5px] border border-[#d8e0cb] bg-sage p-[18px] shadow-field whitespace-pre-wrap [&[role=alert]]:text-alert";
+export const empty =
+  "mt-5 rounded-[6px] bg-[#eef1e7] p-[35px] text-center shadow-card";
 export const grid =
   "mt-[30px] grid grid-cols-3 gap-6 max-[900px]:grid-cols-2 max-[550px]:grid-cols-1";
 export const card =
-  "flex min-w-0 flex-col overflow-hidden rounded-[8px] border border-[#e0e5d6] bg-[#fffef9]";
+  "flex min-w-0 flex-col overflow-hidden rounded-[8px] border border-[#e0e5d6] bg-[#fffef9] shadow-card";
 export const cardBody = "flex flex-1 flex-col gap-2.5 p-[22px]";
 export const cardText =
   "leading-[1.8] whitespace-pre-wrap wrap-anywhere text-soft";
@@ -90,6 +91,6 @@ export const line =
   "flex justify-between gap-[25px] border-b border-line py-[22px]";
 export const lineText = "mt-1.5 text-soft";
 export const request =
-  "my-5 rounded-[7px] border border-frame bg-[#fffef9] p-[25px] max-[550px]:p-5 max-[550px]:[&_button.border]:px-3";
+  "my-5 rounded-[7px] border border-frame bg-[#fffef9] p-[25px] shadow-card max-[550px]:p-5 max-[550px]:[&_button.border]:px-3";
 export const requestTitle = "my-2.5 font-display text-[25px]/[normal]";
 export const requestText = "leading-[1.8] text-soft";

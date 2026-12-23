@@ -32,15 +32,15 @@ pnpm exec turbo run build --filter=@acme/api...
 
 ## Run with Docker
 
-| Service   | Purpose                                                     | Local address    |
-| --------- | ----------------------------------------------------------- | ---------------- |
-| `db`      | PostgreSQL 17, stored in the `db-data` volume               | `127.0.0.1:5433` |
-| `migrate` | Applies `packages/db/drizzle-weddings`, then exits          |                  |
-| `ollama`  | Runs the assistant's language model, kept in `ollama-data`  |                  |
-| `ollama-model` | Downloads that model once, then exits                  |                  |
-| `gateway` | TanStack Start API: bookings, deals, AI, places             | `localhost:3001` |
-| `web`     | Next.js web app and browser sign-in                         | `localhost:3000` |
-| `seed`    | Optional sample suppliers (`demo` profile, never automatic) |                  |
+| Service        | Purpose                                                     | Local address    |
+| -------------- | ----------------------------------------------------------- | ---------------- |
+| `db`           | PostgreSQL 17, stored in the `db-data` volume               | `127.0.0.1:5433` |
+| `migrate`      | Applies `packages/db/drizzle-weddings`, then exits          |                  |
+| `ollama`       | Runs the assistant's language model, kept in `ollama-data`  |                  |
+| `ollama-model` | Downloads that model once, then exits                       |                  |
+| `gateway`      | TanStack Start API: bookings, deals, AI, places             | `localhost:3001` |
+| `web`          | Next.js web app and browser sign-in                         | `localhost:3000` |
+| `seed`         | Optional sample suppliers (`demo` profile, never automatic) |                  |
 
 Copy `.env.docker.example` to `.env`, set `POSTGRES_PASSWORD` and `AUTH_SECRET`, then:
 

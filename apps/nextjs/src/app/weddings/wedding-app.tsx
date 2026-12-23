@@ -307,10 +307,14 @@ export default function WeddingApp({
     setInput("");
     setBusy(true);
     setMessages((m) => [...m, { role: "user", text: message }]);
+    // A follow-up is about the same day, unless it says otherwise.
+    const last = messages.filter((m) => m.advice).at(-1)?.advice?.search;
     try {
       const answer = await api<SupplierAdvice & { model: string }>("ai", {
         message,
-        plan,
+        plan: last
+          ? { ...plan, city: last.city, date: last.day, guests: last.guests }
+          : plan,
         model,
         history: messages.slice(-10).map(({ role, text, advice }) => ({
           role,
@@ -412,7 +416,7 @@ export default function WeddingApp({
           ✧
         </span>
       </div>
-      <header className="mx-auto flex h-24 max-w-[1440px] items-center justify-between gap-[25px] px-[5%] max-[760px]:h-[77px] max-[760px]:gap-3 max-[760px]:has-[[data-signed-out]]:h-auto max-[760px]:has-[[data-signed-out]]:flex-wrap max-[760px]:has-[[data-signed-out]]:py-3.5">
+      <header className="bg-cream shadow-card relative flex h-24 items-center justify-between gap-[25px] px-[calc(5%+max(0px,50%-720px))] max-[760px]:h-[77px] max-[760px]:gap-3 max-[760px]:has-[[data-signed-out]]:h-auto max-[760px]:has-[[data-signed-out]]:flex-wrap max-[760px]:has-[[data-signed-out]]:py-3.5">
         <a className={ui.logo} href="/weddings" aria-label="Wedtopia home">
           <span className="relative mr-1 border-b border-[#adb998] text-[38px]/[1] italic max-[760px]:text-[29px]/[1]">
             w
@@ -519,7 +523,7 @@ export default function WeddingApp({
         aria-label="Wedding preferences"
       >
         <form
-          className="flex items-center justify-between gap-[15px] rounded-[6px] border border-[#ece9de] bg-[#fffefa] px-5 py-[19px] shadow-[0_9px_30px_#354a3010] max-[1050px]:gap-2.5 max-[760px]:grid max-[760px]:grid-cols-[1fr_1fr] max-[760px]:gap-x-3 max-[760px]:gap-y-[19px] max-[760px]:p-[17px]"
+          className="shadow-float flex items-center justify-between gap-[15px] rounded-[6px] border border-[#ece9de] bg-[#fffefa] px-5 py-[19px] max-[1050px]:gap-2.5 max-[760px]:grid max-[760px]:grid-cols-[1fr_1fr] max-[760px]:gap-x-3 max-[760px]:gap-y-[19px] max-[760px]:p-[17px]"
           onSubmit={(e) => {
             e.preventDefault();
             setSearch(plan.city);
@@ -668,10 +672,10 @@ export default function WeddingApp({
             <button
               key={c}
               className={cn(
-                "flex flex-1 items-center justify-center gap-[9px] rounded-[5px] border px-[15px] py-3 text-[11px] whitespace-nowrap max-[1050px]:flex-initial max-[1050px]:p-2.5 max-[1050px]:text-[10px] max-[760px]:shrink-0 max-[760px]:px-3.5 max-[760px]:py-[11px]",
+                "shadow-field flex flex-1 items-center justify-center gap-[9px] rounded-[5px] border px-[15px] py-3 text-[11px] whitespace-nowrap max-[1050px]:flex-initial max-[1050px]:p-2.5 max-[1050px]:text-[10px] max-[760px]:shrink-0 max-[760px]:px-3.5 max-[760px]:py-[11px]",
                 category === c
                   ? "border-[#849776] bg-[#e8eddf] text-[#304a35]"
-                  : "border-[#e0e3d8] text-[#6d7467] hover:bg-[#edf0e6]",
+                  : "bg-cream border-[#e0e3d8] text-[#6d7467] hover:bg-[#edf0e6]",
               )}
               onClick={() => setCategory(c)}
             >
@@ -747,7 +751,7 @@ export default function WeddingApp({
         <div className="grid grid-cols-3 gap-x-[26px] gap-y-[34px] max-[1050px]:gap-x-[18px] max-[1050px]:gap-y-[25px] max-[760px]:grid-cols-2 max-[760px]:gap-x-[15px] max-[760px]:gap-y-[26px]">
           {shown.map((r, index) => (
             <article className="min-w-0" key={r.id}>
-              <div className="relative aspect-[1.5] overflow-hidden rounded-[6px] bg-[#e1e6d8] max-[760px]:aspect-[1/1.1]">
+              <div className="shadow-card relative aspect-[1.5] overflow-hidden rounded-[6px] bg-[#e1e6d8] max-[760px]:aspect-[1/1.1]">
                 <button
                   className="group size-full"
                   aria-label={`View ${r.name}`}
@@ -760,11 +764,11 @@ export default function WeddingApp({
                     loading={index > 2 ? "lazy" : "eager"}
                   />
                 </button>
-                <span className="pointer-events-none absolute bottom-[13px] left-[13px] rounded-[3px] bg-[#fffef5ec] px-[9px] py-1.5 text-[8px] tracking-[0.1px] max-[760px]:bottom-[7px] max-[760px]:left-[7px] max-[760px]:max-w-[calc(100%-14px)] max-[760px]:px-1.5 max-[760px]:py-[5px] max-[760px]:text-[7px]">
+                <span className="shadow-field pointer-events-none absolute bottom-[13px] left-[13px] rounded-[3px] bg-[#fffef5ec] px-[9px] py-1.5 text-[8px] tracking-[0.1px] max-[760px]:bottom-[7px] max-[760px]:left-[7px] max-[760px]:max-w-[calc(100%-14px)] max-[760px]:px-1.5 max-[760px]:py-[5px] max-[760px]:text-[7px]">
                   {r.tag}
                 </span>
                 <button
-                  className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-[#fffdf5ee] text-[#4c5b47] max-[760px]:top-[7px] max-[760px]:right-[7px] max-[760px]:size-7"
+                  className="shadow-field absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-[#fffdf5ee] text-[#4c5b47] max-[760px]:top-[7px] max-[760px]:right-[7px] max-[760px]:size-7"
                   aria-label={`${favorites.includes(r.id) ? "Unsave" : "Save"} ${r.name}`}
                   aria-pressed={favorites.includes(r.id)}
                   onClick={() =>
@@ -816,7 +820,7 @@ export default function WeddingApp({
                 <button
                   aria-label={`${plan.rentalIds.includes(r.id) ? "Remove" : "Add"} ${r.name} ${plan.rentalIds.includes(r.id) ? "from" : "to"} wedding plan`}
                   className={cn(
-                    "grid size-7 place-items-center rounded-full border border-[#d8dfcf] text-[21px] text-[#68785a] max-[760px]:size-6",
+                    "bg-cream shadow-field grid size-7 place-items-center rounded-full border border-[#d8dfcf] text-[21px] text-[#68785a] max-[760px]:size-6",
                     plan.rentalIds.includes(r.id) && "bg-[#e6ecdd]",
                   )}
                   onClick={() => toggleRental(r)}
@@ -854,7 +858,7 @@ export default function WeddingApp({
           </div>
         )}
       </section>
-      <section className="bg-sage mx-auto mb-[66px] grid max-w-[1140px] grid-cols-[1fr_1.05fr] overflow-hidden rounded-[7px] border border-[#e3e7d7] max-[1050px]:mx-[5%] max-[760px]:mb-10 max-[760px]:grid-cols-1">
+      <section className="bg-sage shadow-card mx-auto mb-[66px] grid max-w-[1140px] grid-cols-[1fr_1.05fr] overflow-hidden rounded-[7px] border border-[#e3e7d7] max-[1050px]:mx-[5%] max-[760px]:mb-10 max-[760px]:grid-cols-1">
         <div className="relative min-h-[370px] max-[760px]:min-h-[250px]">
           <img
             className="absolute size-full object-cover brightness-[0.82]"
@@ -942,7 +946,7 @@ export default function WeddingApp({
       </footer>
       {selected.length > 0 && (
         <button
-          className="bg-forest fixed right-[25px] bottom-[23px] z-10 flex items-center gap-[18px] rounded-[8px] border border-[#65735d] px-5 py-3.5 text-white shadow-[0_8px_30px_#1a2d2630] max-[760px]:right-[17px] max-[760px]:bottom-[17px] max-[760px]:gap-3 max-[760px]:px-[15px] max-[760px]:py-3"
+          className="bg-forest shadow-float fixed right-[25px] bottom-[23px] z-10 flex items-center gap-[18px] rounded-[8px] border border-[#65735d] px-5 py-3.5 text-white max-[760px]:right-[17px] max-[760px]:bottom-[17px] max-[760px]:gap-3 max-[760px]:px-[15px] max-[760px]:py-3"
           onClick={() => setDialog("plan")}
         >
           <Icon name="bag" size={19} />
@@ -957,7 +961,7 @@ export default function WeddingApp({
       )}
       {notice && (
         <div
-          className="text-ink fixed bottom-[25px] left-1/2 z-100 flex w-[calc(100%-40px)] max-w-[650px] -translate-x-1/2 items-center gap-5 rounded-[7px] border border-[#c9d1ba] bg-[#fffdf5] px-[22px] py-[18px] text-[12px] shadow-[0_4px_30px_#273e3430] max-[760px]:bottom-[15px] max-[760px]:p-[15px] max-[760px]:text-[11px]"
+          className="text-ink shadow-float fixed bottom-[25px] left-1/2 z-100 flex w-[calc(100%-40px)] max-w-[650px] -translate-x-1/2 items-center gap-5 rounded-[7px] border border-[#c9d1ba] bg-[#fffdf5] px-[22px] py-[18px] text-[12px] max-[760px]:bottom-[15px] max-[760px]:p-[15px] max-[760px]:text-[11px]"
           role="status"
         >
           {notice}
@@ -979,7 +983,7 @@ export default function WeddingApp({
         }}
       >
         <button
-          className="absolute top-[15px] right-[15px] z-1 grid size-8 place-items-center rounded-full border border-[#e1e5d7] bg-[#fffdf6]"
+          className="shadow-field absolute top-[15px] right-[15px] z-1 grid size-8 place-items-center rounded-full border border-[#e1e5d7] bg-[#fffdf6]"
           aria-label="Close dialog"
           onClick={close}
         >
@@ -1165,7 +1169,7 @@ export default function WeddingApp({
                   : `${money(plan.budget - total)} to dream with`}
               </strong>
             </div>
-            <div className="mt-5 flex items-center gap-[15px] rounded-[5px] bg-[#eef1e7] p-[17px] text-[12px]">
+            <div className="shadow-field mt-5 flex items-center gap-[15px] rounded-[5px] bg-[#eef1e7] p-[17px] text-[12px]">
               <Icon name="calendar" className="shrink-0" />
               <span>
                 {plan.months} payment{plan.months > 1 ? "s" : ""} starting at{" "}
@@ -1249,13 +1253,13 @@ export default function WeddingApp({
               </label>
             )}
             <div
-              className="flex h-[max(270px,42vh)] flex-col gap-3.5 overflow-auto overscroll-contain"
+              className="flex h-[max(270px,42vh)] flex-col gap-3.5 overflow-auto overscroll-contain p-1"
               aria-live="polite"
             >
               {messages.map((m, i) => (
                 <div
                   className={cn(
-                    "max-w-[92%] scroll-mt-2 rounded-[8px] border p-[15px]",
+                    "shadow-field max-w-[92%] scroll-mt-2 rounded-[8px] border p-[15px]",
                     m.role === "user"
                       ? "border-forest bg-forest self-end text-white"
                       : "self-start border-[#e3e8d9] bg-[#f0f3e9]",
@@ -1289,7 +1293,7 @@ export default function WeddingApp({
                 "Flowers and violin music in Izmir",
               ].map((prompt) => (
                 <button
-                  className="rounded-[15px] border border-[#dce3ce] px-2.5 py-[7px] text-[9px] text-[#748565] max-[760px]:text-[8px]"
+                  className="bg-cream shadow-field rounded-[15px] border border-[#dce3ce] px-2.5 py-[7px] text-[9px] text-[#748565] max-[760px]:text-[8px]"
                   disabled={busy}
                   key={prompt}
                   onClick={() => void send(prompt)}
@@ -1299,7 +1303,7 @@ export default function WeddingApp({
               ))}
             </div>
             <form
-              className="flex gap-2.5 rounded-[6px] border border-[#d2dcc5] bg-[#fffdf7] p-[9px]"
+              className="shadow-card flex gap-2.5 rounded-[6px] border border-[#d2dcc5] bg-[#fffdf7] p-[9px]"
               onSubmit={(e) => {
                 e.preventDefault();
                 void send();
@@ -1377,7 +1381,7 @@ export default function WeddingApp({
             <div className="my-[25px] grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
               {places.map((p) => (
                 <article
-                  className="border-frame rounded-[5px] border p-[13px]"
+                  className="border-frame bg-cream shadow-field rounded-[5px] border p-[13px]"
                   key={p.id}
                 >
                   <h3 className="font-display mb-[7px] text-[18px]/[normal]">
@@ -1412,7 +1416,7 @@ export default function WeddingApp({
                 .filter((r) => r.category === "Venues")
                 .map((r) => (
                   <article
-                    className="border-frame rounded-[5px] border p-[13px]"
+                    className="border-frame bg-cream shadow-field rounded-[5px] border p-[13px]"
                     key={r.id}
                   >
                     <h3 className="font-display mb-[7px] text-[18px]/[normal]">

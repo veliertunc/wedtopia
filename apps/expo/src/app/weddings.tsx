@@ -93,6 +93,9 @@ export default function WeddingsScreen() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const lastSearch = useRef<{ city: string; date: string; guests: number }>(
+    undefined,
+  );
   const requestKey = useRef("");
   const [models, setModels] = useState<{ id: string; model: string }[]>([]);
   const [model, setModel] = useState("auto");
@@ -178,10 +181,13 @@ export default function WeddingsScreen() {
     try {
       const answer = await api<SupplierAdvice & { model: string }>("ai", {
         message: text,
-        plan,
+        plan: { ...plan, ...lastSearch.current },
         model,
         history: chat.slice(-10),
       });
+      // A follow-up is about the same day, unless it says otherwise.
+      const { city, day, guests } = answer.search;
+      lastSearch.current = { city, date: day, guests };
       setChat((c) => [
         ...c,
         {

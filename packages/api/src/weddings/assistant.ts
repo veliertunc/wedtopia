@@ -109,7 +109,8 @@ export async function adviseCouple(
   const client = await supplierClient(db);
   try {
     const { tools } = await client.listTools();
-    const tool = tools.find((t) => t.name === "search_suppliers")!;
+    const tool = tools.find((t) => t.name === "search_suppliers");
+    if (!tool) throw new Error("The supplier search is not available");
     const earlier = history
       .slice(-4)
       .map(({ role, text }) => ({ role, text: text.slice(0, 300) }));
@@ -187,7 +188,7 @@ export async function adviseCouple(
           })
           .catch({ offer: 1, reason: "" })
           .parse(choices[category]);
-        const best = offers[choice.offer - 1]!;
+        const best = offers[choice.offer - 1] as SupplierMatch;
         return {
           category,
           best,

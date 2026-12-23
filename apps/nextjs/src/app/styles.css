@@ -25,6 +25,11 @@
   --color-line: #e5e5db;
   --color-frame: #dce2d1;
   --color-leaf: #bcc3b2;
+
+  /* Fields and buttons, then cards and panels, then menus and notices. */
+  --shadow-field: 0 1px 3px #273e3424;
+  --shadow-card: 0 1px 3px #273e3424, 0 8px 22px #273e341c;
+  --shadow-float: 0 2px 6px #273e3424, 0 14px 38px #273e3433;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));

@@ -60,7 +60,7 @@ export default function ProfileMenu({
     <div className={`relative ${className}`} ref={menu}>
       <button
         ref={toggle}
-        className="border-leaf text-ink hover:bg-mist aria-expanded:bg-mist grid size-11 place-items-center rounded-full border"
+        className="border-leaf bg-cream text-ink shadow-field hover:bg-mist aria-expanded:bg-mist grid size-11 place-items-center rounded-full border"
         type="button"
         aria-label="Your account"
         aria-expanded={open}
@@ -82,7 +82,7 @@ export default function ProfileMenu({
         </svg>
       </button>
       <div
-        className="border-line absolute top-[calc(100%+8px)] right-0 z-30 w-60 rounded-[8px] border bg-white p-2 text-[14px] shadow-[0_10px_30px_rgb(39_62_52/15%)]"
+        className="border-line shadow-float absolute top-[calc(100%+8px)] right-0 z-30 w-60 rounded-[8px] border bg-white p-2 text-[14px]"
         id="profile-menu"
         hidden={!open}
       >

@@ -79,7 +79,7 @@ export default async function BookableDetails({
             <label className="flex flex-col gap-[7px]">
               {section.date}
               <input
-                className="border-frame bg-cream rounded-[4px] border p-[13px]"
+                className="border-frame bg-cream shadow-field rounded-[4px] border p-[13px]"
                 type="date"
                 name="ceremonyDate"
                 required

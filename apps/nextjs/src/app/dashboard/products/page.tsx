@@ -130,7 +130,7 @@ export default function ProductsPage() {
                 {product.photos[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element -- already resized when uploaded
                   <img
-                    className="h-[63px] w-[84px] shrink-0 rounded-[6px] object-cover"
+                    className="shadow-field h-[63px] w-[84px] shrink-0 rounded-[6px] object-cover"
                     src={photoUrl(product.photos[0])}
                     alt=""
                     loading="lazy"
