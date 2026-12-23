@@ -37,17 +37,6 @@
   margin-bottom: 26px;
   flex-wrap: wrap;
 }
-.wm-signin {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 25px;
-  font-size: 11px;
-  color: var(--muted);
-}
 .wm-status {
   padding: 18px;
   background: #edf0e5;
@@ -222,6 +211,33 @@
   padding: 12px;
   border-radius: 4px;
 }
+.wm-deal-history {
+  list-style: none;
+  margin: 15px 0;
+  padding: 0 0 0 16px;
+  border-left: 2px solid #d8e0cb;
+}
+.wm-deal-history li {
+  margin: 10px 0;
+  font-size: 12px;
+}
+.wm-deal-history strong {
+  font-weight: 500;
+}
+.wm-deal-history p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wm-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 35px;
+  background: #edf0e5;
+  border-radius: 7px;
+  padding: 20px 25px;
+  margin: 20px 0;
+  font-size: 13px;
+}
 .wm-owned {
   display: flex;
   align-items: center;
@@ -265,12 +281,6 @@
   }
   .wm-intro {
     padding: 35px 25px;
-  }
-  .wm-signin {
-    display: block;
-  }
-  .wm-signin .w-button {
-    margin-top: 12px;
   }
   .wm-grid {
     grid-template-columns: 1fr;

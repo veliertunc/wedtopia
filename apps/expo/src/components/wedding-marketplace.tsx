@@ -1,9 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import type { LiveBooking, LiveRental } from "@acme/api/weddings/marketplace";
+import type {
+  LiveBooking,
+  LiveDeal,
+  LiveRental,
+} from "@acme/api/weddings/marketplace";
 import { initialPlan, money } from "@acme/api/weddings/domain";
-import { bookingLabels } from "@acme/api/weddings/marketplace";
+import {
+  bookingLabels,
+  priceUnit,
+  serviceKind,
+  stockUnit,
+} from "@acme/api/weddings/marketplace";
+
+import type { DealDecision } from "./wedding-deals";
+import WeddingDeal from "./wedding-deals";
 
 export default function WeddingMarketplace({
   api,
@@ -15,6 +27,10 @@ export default function WeddingMarketplace({
   const [listings, setListings] = useState<LiveRental[]>([]);
   const [bookings, setBookings] = useState<LiveBooking[]>([]);
   const [selected, setSelected] = useState<LiveRental | null>(null);
+  const [deals, setDeals] = useState<LiveDeal[]>([]);
+  const [guests, setGuests] = useState(String(initialPlan.guests));
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryTime, setDeliveryTime] = useState("10:00");
   const [quantity, setQuantity] = useState("1");
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
@@ -52,15 +68,35 @@ export default function WeddingMarketplace({
       setBusy(false);
     }
   }
+  async function reload() {
+    const [requests, negotiations] = await Promise.all([
+      api<{ bookings: LiveBooking[] }>("bookings"),
+      api<{ deals: LiveDeal[] }>("deals"),
+    ]);
+    setBookings(requests.bookings);
+    setDeals(negotiations.deals);
+    return requests.bookings.length + negotiations.deals.length;
+  }
+  async function decide(decision: DealDecision) {
+    if (busy) return;
+    setBusy(true);
+    setStatus("");
+    try {
+      await api("deal-decision", decision);
+      await reload();
+      setStatus("Deal updated.");
+    } catch (error) {
+      setStatus((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function history() {
     if (busy) return;
     setBusy(true);
     setStatus("");
     try {
-      const result = await api<{ bookings: LiveBooking[] }>("bookings");
-      setBookings(result.bookings);
-      if (!result.bookings.length)
-        setStatus("You have no rental requests yet.");
+      if (!(await reload())) setStatus("You have no requests yet.");
     } catch (error) {
       setStatus((error as Error).message);
     } finally {
@@ -80,18 +116,30 @@ export default function WeddingMarketplace({
       },
     );
     try {
-      await api("reservation", {
+      const common = {
         listingId: selected.id,
         day,
-        quantity: Number(quantity),
-        note,
         idempotencyKey: key.current,
-      });
-      const result = await api<{ bookings: LiveBooking[] }>("bookings");
-      setBookings(result.bookings);
+      };
+      if (kind === "deal")
+        await api("deal-request", {
+          ...common,
+          guests: Number(guests),
+          brief: note,
+        });
+      else
+        await api("reservation", {
+          ...common,
+          quantity: Number(quantity),
+          note,
+          ...(kind === "order" ? { deliveryAddress, deliveryTime } : {}),
+        });
+      await reload();
       setSelected(null);
       setStatus(
-        "Request sent. Stock is held only after supplier confirmation. No payment was collected.",
+        kind === "deal"
+          ? "Your brief was sent. The supplier will reply with an offer."
+          : "Request sent. Stock is held only after supplier confirmation. No payment was collected.",
       );
     } catch (error) {
       setStatus((error as Error).message);
@@ -104,8 +152,7 @@ export default function WeddingMarketplace({
     setBusy(true);
     try {
       await api("booking-decision", { id, decision: "cancelled" });
-      const result = await api<{ bookings: LiveBooking[] }>("bookings");
-      setBookings(result.bookings);
+      await reload();
       setStatus("Pending request cancelled.");
     } catch (error) {
       setStatus((error as Error).message);
@@ -113,6 +160,7 @@ export default function WeddingMarketplace({
       setBusy(false);
     }
   }
+  const kind = selected ? serviceKind(selected.category) : "rental";
   function button(title: string, onPress: () => void, disabled = false) {
     return (
       <Pressable
@@ -141,8 +189,9 @@ export default function WeddingMarketplace({
         </View>
       )}
       <Text style={s.text}>
-        Browse supplier-published rentals. Listings are supplier-entered and not
-        independently verified. Sign in from My wedding to send requests.
+        Rent places and details, order flowers, and agree deals with caterers
+        and pastry firms. Listings are supplier-entered and not independently
+        verified. Sign in from My wedding to send requests.
       </Text>
       <Text style={s.label}>Wedding date · YYYY-MM-DD</Text>
       <TextInput
@@ -188,11 +237,18 @@ export default function WeddingMarketplace({
           </Text>
           <Text style={s.text}>{listing.description}</Text>
           <Text style={s.text}>
-            {listing.available} of {listing.stock} units available for {day}
+            {listing.available} of {listing.stock} {stockUnit(listing.category)}{" "}
+            available for {day}
           </Text>
-          <Text style={s.price}>{money(listing.price)} / unit / day</Text>
+          <Text style={s.price}>
+            {money(listing.price)} {priceUnit(listing.category)}
+          </Text>
           {button(
-            "Request this date",
+            {
+              rental: "Request this date",
+              order: "Order",
+              deal: "Ask for an offer",
+            }[serviceKind(listing.category)],
             () => {
               setSelected(listing);
               setQuantity("1");
@@ -207,21 +263,53 @@ export default function WeddingMarketplace({
         <View style={s.card}>
           <Text style={s.name}>{selected.title}</Text>
           <Text style={s.text}>
-            A single rental day on {day}. Availability can change before
-            confirmation.
+            For {day}. Availability can change before confirmation.
           </Text>
-          <Text style={s.label}>Quantity</Text>
+          <Text style={s.label}>{kind === "deal" ? "Guests" : "Quantity"}</Text>
           <TextInput
-            accessibilityLabel="Requested rental quantity"
+            accessibilityLabel={
+              kind === "deal" ? "Number of guests" : "Requested quantity"
+            }
             style={s.input}
-            value={quantity}
+            value={kind === "deal" ? guests : quantity}
             keyboardType="number-pad"
             onChangeText={(v) => {
-              setQuantity(v);
+              if (kind === "deal") setGuests(v);
+              else setQuantity(v);
               key.current = "";
             }}
           />
-          <Text style={s.label}>A note for your supplier</Text>
+          {kind === "order" && (
+            <>
+              <Text style={s.label}>Delivery address</Text>
+              <TextInput
+                accessibilityLabel="Delivery address"
+                style={s.input}
+                value={deliveryAddress}
+                maxLength={300}
+                onChangeText={(v) => {
+                  setDeliveryAddress(v);
+                  key.current = "";
+                }}
+              />
+              <Text style={s.label}>Deliver by · HH:MM</Text>
+              <TextInput
+                accessibilityLabel="Delivery time"
+                style={s.input}
+                value={deliveryTime}
+                maxLength={5}
+                onChangeText={(v) => {
+                  setDeliveryTime(v);
+                  key.current = "";
+                }}
+              />
+            </>
+          )}
+          <Text style={s.label}>
+            {kind === "deal"
+              ? "What would you like? Menu, dietary needs, service"
+              : "A note for your supplier"}
+          </Text>
           <TextInput
             accessibilityLabel="Supplier note"
             style={[s.input, { minHeight: 90 }]}
@@ -234,14 +322,26 @@ export default function WeddingMarketplace({
             }}
           />
           <Text style={s.price}>
-            {money(selected.price * (Number(quantity) || 0))} estimated total
+            {money(
+              selected.price *
+                (Number(kind === "deal" ? guests : quantity) || 0),
+            )}{" "}
+            {kind === "deal" ? "guide total" : "estimated total"}
           </Text>
           {button("Send request", () => void request())}
           {button("Keep browsing", () => setSelected(null))}
         </View>
       )}
-      <Text style={s.heading}>Your rental requests</Text>
+      <Text style={s.heading}>Your requests</Text>
       {button("Refresh my requests", () => void history())}
+      {deals.map((deal) => (
+        <WeddingDeal
+          key={`${deal.id}:${deal.revision}`}
+          deal={deal}
+          busy={busy}
+          onDecide={(decision) => void decide(decision)}
+        />
+      ))}
       {bookings.map((booking) => (
         <View style={s.card} key={booking.id}>
           <Text style={s.label}>{bookingLabels[booking.status]}</Text>
@@ -251,6 +351,11 @@ export default function WeddingMarketplace({
             {booking.quantity} units
           </Text>
           <Text style={s.price}>{money(booking.total)}</Text>
+          {booking.deliveryAddress && (
+            <Text style={s.text}>
+              Deliver by {booking.deliveryTime} to {booking.deliveryAddress}
+            </Text>
+          )}
           {booking.note && <Text style={s.text}>{booking.note}</Text>}
           {booking.status === "pending" &&
             button("Cancel pending request", () => void cancel(booking.id))}

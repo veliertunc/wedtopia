@@ -13,8 +13,8 @@ export function initAuth<
   productionUrl: string;
   secret: string | undefined;
 
-  discordClientId: string;
-  discordClientSecret: string;
+  discordClientId: string | undefined;
+  discordClientSecret: string | undefined;
   extraPlugins?: TExtraPlugins;
 }) {
   const config = {
@@ -30,13 +30,20 @@ export function initAuth<
       expo(),
       ...(options.extraPlugins ?? []),
     ],
-    socialProviders: {
-      discord: {
-        clientId: options.discordClientId,
-        clientSecret: options.discordClientSecret,
-        redirectURI: `${options.productionUrl}/api/auth/callback/discord`,
-      },
-    },
+    emailAndPassword: { enabled: true },
+    // Email addresses are not verified, so a password account must never be
+    // merged with a Discord account that happens to use the same address.
+    account: { accountLinking: { enabled: false } },
+    socialProviders:
+      options.discordClientId && options.discordClientSecret
+        ? {
+            discord: {
+              clientId: options.discordClientId,
+              clientSecret: options.discordClientSecret,
+              redirectURI: `${options.productionUrl}/api/auth/callback/discord`,
+            },
+          }
+        : {},
     trustedOrigins: ["expo://"],
     onAPIError: {
       onError(error, ctx) {

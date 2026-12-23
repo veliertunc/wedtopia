@@ -21,9 +21,10 @@ const loader = path.join(
   "dist",
   "loader.mjs",
 );
-const target = flags.includes("--prepare-only")
-  ? "tests/helpers/check-wedding-schema.mjs"
-  : "tests/weddings.integration.mjs";
+// Each suite owns a separate disposable database, so Node runs them in parallel.
+const targets = flags.includes("--prepare-only")
+  ? ["tests/helpers/check-wedding-schema.mjs"]
+  : ["tests/weddings.integration.mjs", "tests/weddings-deals.integration.mjs"];
 // A sentinel prevents this isolated test process from ever using a real application database.
 const child = spawn(
   process.execPath,
@@ -31,7 +32,7 @@ const child = spawn(
     "--import",
     pathToFileURL(loader).href,
     ...(flags.includes("--prepare-only") ? [] : ["--test"]),
-    target,
+    ...targets,
   ],
   {
     cwd: root,

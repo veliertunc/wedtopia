@@ -1,0 +1,113 @@
+# Wedtopia: db -> migrate -> gateway -> web. Settings come from .env (see .env.docker.example).
+name: wedtopia
+
+x-app-environment: &app-environment
+  POSTGRES_URL: postgres://wedtopia:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/wedtopia
+  POSTGRES_DRIVER: node-postgres
+  AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
+  AUTH_DISCORD_ID: ${AUTH_DISCORD_ID:-}
+  AUTH_DISCORD_SECRET: ${AUTH_DISCORD_SECRET:-}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wedtopia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: wedtopia
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      # TCP, because the first-run setup server only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "wedtopia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      POSTGRES_URL: postgres://wedtopia:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/wedtopia
+    depends_on:
+      db:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    restart: unless-stopped
+    environment:
+      <<: *app-environment
+      AUTH_BASE_URL: ${GATEWAY_URL:-http://localhost:3001}
+      WEDDINGS_ALLOWED_ORIGINS: ${WEB_URL:-http://localhost:3000},${GATEWAY_URL:-http://localhost:3001}
+      WEDDINGS_AI_MODELS: ${WEDDINGS_AI_MODELS:-[]}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OTHER_AI_API_KEY: ${OTHER_AI_API_KEY:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      UBER_CLIENT_ID: ${UBER_CLIENT_ID:-}
+      WEDDINGS_ENABLE_SAMPLE_REQUESTS: ${WEDDINGS_ENABLE_SAMPLE_REQUESTS:-false}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-3001}:3001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-qO",
+          "/dev/null",
+          "http://127.0.0.1:3001/api/weddings/readiness",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    environment:
+      <<: *app-environment
+      AUTH_BASE_URL: ${WEB_URL:-http://localhost:3000}
+      WEDDINGS_GATEWAY_URL: http://gateway:3001
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/weddings"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # Optional sample suppliers: docker compose --profile demo run --rm seed
+  seed:
+    image: node:22.21.0-alpine
+    profiles: ["demo"]
+    environment:
+      SEED_URL: http://web:3000
+      SEED_ORIGIN: ${WEB_URL:-http://localhost:3000}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+    volumes:
+      - ./scripts/seed-demo.mjs:/seed-demo.mjs:ro
+    command: ["node", "/seed-demo.mjs"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  db-data:

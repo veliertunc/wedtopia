@@ -1,6 +1,22 @@
 # Wedtopia
 
-It's a rental platform in which you handle place rental, vehicle rental, installment and equipment rental, wedding dress & costume rental
+Wedtopia is a wedding booking platform. Couples can:
+
+- rent a place for their ceremony, along with vehicles, equipment, installations, dresses and costumes
+- order bouquets and flowers from flower shops, delivered on the day
+- negotiate deals with cooking and pastry firms
+
+Suppliers publish listings, confirm requests and make offers in the supplier studio.
+
+## Quick start
+
+Copy `.env.docker.example` to `.env`, set `POSTGRES_PASSWORD` and `AUTH_SECRET`, then run:
+
+```powershell
+docker compose up --build --detach
+```
+
+Open http://localhost:3000. See [WEDTOPIA.md](./WEDTOPIA.md) for sample data, architecture, API and development without Docker.
 
 ## Preview
 

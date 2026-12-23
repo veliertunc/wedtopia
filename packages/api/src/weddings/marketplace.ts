@@ -5,11 +5,45 @@ export const liveCategories = [
   "Installations",
   "Dresses",
   "Suits & costumes",
+  "Flowers",
+  "Catering",
+  "Pastry",
 ] as const;
+/**
+ * - rental: a place or item borrowed for one day
+ * - order: goods made for the day and delivered (bouquets, flowers)
+ * - deal: a service priced by agreement (cooking and pastry firms)
+ */
+export type ServiceKind = "rental" | "order" | "deal";
+export function serviceKind(category: string): ServiceKind {
+  if (category === "Flowers") return "order";
+  return category === "Catering" || category === "Pastry" ? "deal" : "rental";
+}
+export function priceUnit(category: string) {
+  return {
+    rental: "per unit per day",
+    order: "per item",
+    deal: "per guest, guide price",
+  }[serviceKind(category)];
+}
+/** What `available` / `stock` counts for a listing. */
+export function stockUnit(category: string) {
+  return {
+    rental: "units",
+    order: "items that day",
+    deal: "events that day",
+  }[serviceKind(category)];
+}
+/** Suppliers always see a name; the email is shared once both sides agree. */
+export interface Customer {
+  name: string;
+  email: string | null;
+}
 export type BookingStatus = "pending" | "confirmed" | "declined" | "cancelled";
 export interface LiveRental {
   id: string;
   ownerId?: string;
+  shopId: string;
   title: string;
   businessName: string;
   contact: string;
@@ -22,6 +56,18 @@ export interface LiveRental {
   published: boolean;
   createdAt: string;
   available?: number;
+}
+export interface Shop {
+  id: string;
+  name: string;
+  contact: string;
+  city: string;
+  description: string;
+  createdAt: string;
+}
+export interface ShopSummary extends Shop {
+  categories: string[];
+  products: number;
 }
 export interface LiveBooking {
   id: string;
@@ -36,6 +82,9 @@ export interface LiveBooking {
   total: number;
   status: BookingStatus;
   note: string;
+  deliveryAddress: string | null;
+  deliveryTime: string | null;
+  customer?: Customer;
   createdAt: string;
 }
 export const bookingLabels: Record<BookingStatus, string> = {
@@ -72,4 +121,187 @@ export function bookingTotal(price: number, quantity: number) {
   )
     throw new Error("Invalid rental amount");
   return price * quantity;
+}
+
+export type DealStatus =
+  | "requested"
+  | "offered"
+  | "countered"
+  | "accepted"
+  | "declined"
+  | "cancelled";
+export type DealActor = "couple" | "supplier";
+export const dealActions = [
+  "offer",
+  "counter",
+  "accept",
+  "decline",
+  "cancel",
+] as const;
+export type DealAction = (typeof dealActions)[number];
+export interface DealEvent {
+  id: string;
+  revision: number;
+  actor: DealActor;
+  action: "request" | DealAction;
+  amount: number | null;
+  message: string;
+  createdAt: string;
+}
+export interface LiveDeal {
+  id: string;
+  listingId: string;
+  day: string;
+  guests: number;
+  brief: string;
+  title: string;
+  businessName: string;
+  contact: string;
+  amount: number | null;
+  status: DealStatus;
+  revision: number;
+  createdAt: string;
+  events: DealEvent[];
+  customer?: Customer;
+}
+export const dealLabels: Record<DealStatus, string> = {
+  requested: "Awaiting supplier's offer",
+  offered: "Offer from supplier",
+  countered: "Counter-offer from couple",
+  accepted: "Deal agreed",
+  declined: "Declined by supplier",
+  cancelled: "Cancelled by couple",
+};
+const dealMoves: Record<
+  DealStatus,
+  Record<DealActor, readonly DealAction[]>
+> = {
+  requested: { couple: ["cancel"], supplier: ["offer", "decline"] },
+  // A supplier may improve or withdraw an offer that is still open.
+  offered: {
+    couple: ["accept", "counter", "cancel"],
+    supplier: ["offer", "decline"],
+  },
+  countered: {
+    couple: ["cancel"],
+    supplier: ["accept", "offer", "decline"],
+  },
+  accepted: { couple: [], supplier: [] },
+  declined: { couple: [], supplier: [] },
+  cancelled: { couple: [], supplier: [] },
+};
+/** Moves open to one side. Nobody can accept their own price. */
+export function allowedDealActions(status: DealStatus, actor: DealActor) {
+  return dealMoves[status][actor];
+}
+export function dealStatusAfter(action: DealAction): DealStatus {
+  return (
+    {
+      offer: "offered",
+      counter: "countered",
+      accept: "accepted",
+      decline: "declined",
+      cancel: "cancelled",
+    } as const
+  )[action];
+}
+/** Only what suppliers have agreed to; pending requests are not commitments. */
+export function committedTotal(
+  bookings: Pick<LiveBooking, "status" | "total">[],
+  deals: Pick<LiveDeal, "status" | "amount">[],
+) {
+  return (
+    bookings
+      .filter((b) => b.status === "confirmed")
+      .reduce((sum, b) => sum + b.total, 0) +
+    deals
+      .filter((d) => d.status === "accepted")
+      .reduce((sum, d) => sum + (d.amount ?? 0), 0)
+  );
+}
+
+/** One line of the cart. Titles and prices are for display; checkout re-reads them. */
+export interface CartItem {
+  /** Also the idempotency key, so retrying a checkout never orders twice. */
+  key: string;
+  listingId: string;
+  shopId: string;
+  title: string;
+  businessName: string;
+  category: string;
+  price: number;
+  day: string;
+  quantity: number;
+  guests: number;
+  note: string;
+  deliveryAddress: string;
+  deliveryTime: string;
+}
+const isUuid = (value: unknown) =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+/** Drops anything malformed from a cart restored from device storage. */
+export function readCart(value: unknown): CartItem[] {
+  if (!Array.isArray(value)) return [];
+  return (value as (Partial<CartItem> | null)[])
+    .filter(
+      (item): item is CartItem =>
+        !!item &&
+        typeof item === "object" &&
+        [item.key, item.listingId, item.shopId].every(isUuid) &&
+        [
+          item.title,
+          item.businessName,
+          item.day,
+          item.note,
+          item.deliveryAddress,
+          item.deliveryTime,
+        ].every((text) => typeof text === "string") &&
+        liveCategories.some((c) => c === item.category) &&
+        [item.price, item.quantity, item.guests].every(
+          (n) => Number.isSafeInteger(n) && (n ?? 0) > 0,
+        ),
+    )
+    .slice(0, maxCartItems);
+}
+export const maxCartItems = 20;
+/** Fixed prices only: negotiated services are priced later by the supplier. */
+export function cartTotal(
+  items: Pick<CartItem, "category" | "price" | "quantity">[],
+) {
+  return items
+    .filter((item) => serviceKind(item.category) !== "deal")
+    .reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+export function checkoutRequest(items: CartItem[]) {
+  return {
+    expectedTotal: cartTotal(items),
+    items: items.map((item) => {
+      const common = {
+        listingId: item.listingId,
+        day: item.day,
+        idempotencyKey: item.key,
+      };
+      const kind = serviceKind(item.category);
+      return kind === "deal"
+        ? {
+            type: "deal" as const,
+            ...common,
+            guests: item.guests,
+            brief: item.note,
+          }
+        : {
+            type: "booking" as const,
+            ...common,
+            quantity: item.quantity,
+            note: item.note,
+            ...(kind === "order"
+              ? {
+                  deliveryAddress: item.deliveryAddress,
+                  deliveryTime: item.deliveryTime,
+                }
+              : {}),
+          };
+    }),
+  };
 }

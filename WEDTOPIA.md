@@ -2,7 +2,7 @@
 
 ## Stack analysis
 
-This is an existing create-t3-turbo monorepo, using pnpm workspaces and Turborepo. Next.js 16 / React 19 supplies the web client, TanStack Start supplies the gateway on port 3001, and Expo SDK 54 / React Native 0.81 supplies the mobile client. Tailwind CSS 4 and NativeWind are already installed. PostgreSQL is accessed through the existing Drizzle / `@vercel/postgres` client. Better Auth and Discord OAuth already exist alongside shared tRPC, Zod validators, and UI tooling.
+This is an existing create-t3-turbo monorepo, using pnpm workspaces and Turborepo. Next.js 16 / React 19 supplies the web client, TanStack Start supplies the gateway on port 3001, and Expo SDK 54 / React Native 0.81 supplies the mobile client. Tailwind CSS 4 and NativeWind are already installed. PostgreSQL is accessed through Drizzle, using `@vercel/postgres` for hosted databases or `pg` for an ordinary server (`POSTGRES_DRIVER=node-postgres`). Better Auth provides email/password accounts and optional Discord OAuth alongside shared tRPC, Zod validators, and UI tooling.
 
 Wedtopia keeps the existing stack, authentication and tRPC routers. Web and mobile screens live at `/weddings`. The web design uses scoped CSS alongside the existing Tailwind setup; mobile uses React Native styles. Shared planning modules and booking logic are accessed through pnpm workspace package exports.
 
@@ -19,7 +19,7 @@ Applications and tests import shared code through public package entry points:
 | `@acme/api/weddings/saved-plans` | Saved-plan, request-history and place-result types                |
 | `@acme/api/weddings/service`     | Server-only booking service, called by the TanStack gateway       |
 | `@acme/db/weddings`              | Wedding plan, sample-request and usage tables                     |
-| `@acme/db/wedding-marketplace`   | Supplier listing and reservation tables                           |
+| `@acme/db/wedding-marketplace`   | Shop, listing, reservation and deal tables                        |
 | `@acme/db/client`                | Existing PostgreSQL/Drizzle client                                |
 
 The client-safe entry points do not import the server router, authentication or database client. Package exports follow the repository's existing convention: TypeScript declarations in `dist/`, runtime source in `src/`. Expo declares `@acme/api` in runtime dependencies; root tests declare their workspace dependencies explicitly. Files within one package can use ordinary relative imports; package consumers use `@acme/...` exports.
@@ -30,9 +30,33 @@ After installing dependencies, build the shared declarations with the existing d
 pnpm exec turbo run build --filter=@acme/api...
 ```
 
-Workspace modularization was verified with the shared-package build and all three app type checks, 15 tests using the public exports, schema preparation, and gateway catalog/validation/access checks. The lockfile changes only workspace links; external dependency versions are unchanged.
+## Run with Docker
 
-## Run locally
+| Service   | Purpose                                                     | Local address    |
+| --------- | ----------------------------------------------------------- | ---------------- |
+| `db`      | PostgreSQL 17, stored in the `db-data` volume               | `127.0.0.1:5433` |
+| `migrate` | Applies `packages/db/drizzle-weddings`, then exits          |                  |
+| `gateway` | TanStack Start API: bookings, deals, AI, places             | `localhost:3001` |
+| `web`     | Next.js web app and browser sign-in                         | `localhost:3000` |
+| `seed`    | Optional sample suppliers (`demo` profile, never automatic) |                  |
+
+Copy `.env.docker.example` to `.env`, set `POSTGRES_PASSWORD` and `AUTH_SECRET`, then:
+
+```powershell
+docker compose up --build --detach
+```
+
+Open `http://localhost:3000`. To add sample suppliers, set `SEED_DEMO_PASSWORD` in `.env` and run:
+
+```powershell
+docker compose --profile demo run --rm seed
+```
+
+This makes `venues@demo.example`, `flowers@demo.example` and `kitchen@demo.example` with that password. Do not run it against a public deployment.
+
+Ports are published on loopback only. For a public deployment, put an HTTPS reverse proxy in front and set `WEB_URL` and `GATEWAY_URL` to the public addresses. Both must use the same scheme, because the session cookie name depends on it. `POSTGRES_PASSWORD` is only applied when the volume is first created. The Expo app is not containerized.
+
+## Run without Docker
 
 With the repository's existing dependencies installed and Node 22.21 or newer within Node 22, start the web and gateway together:
 
@@ -52,16 +76,13 @@ This machine originally ran Node 26, outside the declared Node 22 engine range. 
 
 The cached executable is local setup, not a tracked project dependency; other checkouts should use their normal Node 22 installation.
 
-Install the repository's existing dependencies with its pinned pnpm version if necessary. Copy the existing `.env.example` to `.env` and configure the original PostgreSQL and authentication variables. Apply the new wedding schema separately:
+Install the repository's existing dependencies with its pinned pnpm version if necessary. Copy the existing `.env.example` to `.env` and set the PostgreSQL URL and `AUTH_SECRET`. For an ordinary PostgreSQL server also set `POSTGRES_DRIVER=node-postgres`. Then apply the committed migrations:
 
 ```powershell
-cd packages/db
-pnpm with-env drizzle-kit generate --config drizzle.weddings.config.ts
-# Review the generated SQL, then apply it to your development database:
-pnpm with-env drizzle-kit migrate --config drizzle.weddings.config.ts
+pnpm db:migrate
 ```
 
-The configuration includes both original and wedding tables. For an existing database, use your established migration baseline; do not apply a generated initial migration over tables that already exist. Alternatively, review `drizzle-kit push --config drizzle.weddings.config.ts` against a disposable development database. No database changes were run during implementation.
+After changing a table, run `pnpm -F @acme/db generate:weddings`, review the generated SQL and commit it. The first migration creates every table, so for a database that already has some of them, establish a migration baseline first.
 
 Start the gateway using the **new** configuration so the original generated route tree stays intact:
 
@@ -78,13 +99,6 @@ pnpm --filter @acme/expo dev
 ```
 
 Open the web app at `http://localhost:3000/weddings`. Open `/weddings` using Expo Router in the development client. On a physical mobile device set `EXPO_PUBLIC_WEDDINGS_GATEWAY_URL` to a reachable gateway URL and start Vite with `--host` on your trusted development network. The existing mobile home screen is preserved.
-
-On this checkout, Next's CSS compiler could not resolve the already-installed Tailwind PostCSS plugin from the shared tooling package. This launch-time setting fixes resolution without modifying manifests or installed versions. Run it from the repository root before starting Next in the same terminal:
-
-```powershell
-$env:NODE_PATH = (Resolve-Path tooling/tailwind/node_modules).Path
-pnpm --filter @acme/nextjs dev
-```
 
 The additive Vite configuration writes `src/weddings-routeTree.gen.ts` and redirects the starter router's import during compilation. The original `src/routeTree.gen.ts` and `vite.config.ts` remain unchanged. Use this configuration for gateway builds too: `pnpm with-env vite build --config vite.weddings.config.ts`. The ordinary starter command regenerates the original tree and should not be used when preserving that file is required.
 
@@ -104,13 +118,15 @@ Model identifiers and cost weights are deployment configuration, not frozen clai
 
 ## Authentication
 
-Live saving, availability requests, AI, place search and the transport endpoint require a gateway session. Web requests go through a same-origin Next.js proxy forwarding the session cookie. In local development, sign in on `localhost:3001` using the original gateway screen; the localhost cookie can then be forwarded by Next.js. The starter's web sign-in also uses the same authentication system/database. Mobile has a separate gateway-scoped Better Auth Expo client and a sign-in button. Keep `AUTH_SECRET` and the database consistent between services.
+Browsing is public. Everything else needs an account: people join with an email address and password, or with Discord when both Discord variables are set. One account can act as a couple and as a supplier. The browser signs in on the web app; the gateway validates the same session cookie, so `AUTH_SECRET` and the database must be the same for both. Mobile signs in against the gateway through its own Better Auth client.
 
-The starter hardcodes its OAuth production callback defaults and allows `expo://`. Configure its existing deployment environment variables and register the correct Discord callback. For production across unrelated hostnames, serve gateway authentication through a shared origin or configure an appropriate authentication domain strategy. This implementation does not silently relax the original authentication settings.
+`AUTH_BASE_URL` is each app's own public origin outside Vercel. Email addresses are not verified and there is no password reset yet, because no email provider is configured. For that reason password and Discord accounts are never merged automatically.
+
+The starter allows `expo://`. Register `<AUTH_BASE_URL>/api/auth/callback/discord` with Discord. For production across unrelated hostnames, serve gateway authentication through a shared origin or configure an appropriate authentication domain strategy. This implementation does not silently relax the original authentication settings.
 
 ## What works
 
-- Responsive rental catalog: venues, vehicles, installations, equipment, wedding dresses and suits/costumes; category/search/sort and web favorites.
+- Responsive inspiration catalog: venues, vehicles, installations, equipment, wedding dresses, suits/costumes, flowers, catering and pastry; category/search/sort and web favorites.
 - Local wedding drafts, rental bundle selection and removal, budget tracking, deterministic city/capacity/budget matching, and a JSON export on web.
 - Exact-cent installment estimates for 1, 3, 6 or 12 payments. No financing or payment is executed.
 - Authenticated PostgreSQL plan storage and opt-in sample availability requests with server-calculated totals, validation and idempotency.
@@ -118,29 +134,66 @@ The starter hardcodes its OAuth production callback defaults and allows `expo://
 - A persistent text box during the session, manual model switching, recent conversation context and automatic provider fallback.
 - Live Google Places search on web and mobile when configured, plus area links and Uber ride handoff. The mobile Places tab uses the authenticated gateway and displays attribution.
 
+## Three ways to book
+
+| Category                                          | How it works                                                                            | `stock` means |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------- |
+| Venues, vehicles, equipment, installations, dress | **Rental**: request a day, supplier confirms                                            | units per day |
+| Flowers                                           | **Order**: quantity, delivery address and time, supplier confirms                       | items per day |
+| Catering, Pastry                                  | **Deal**: couple sends a brief, supplier offers a total, then accept, counter or cancel | events a day  |
+
+`serviceKind()` in `@acme/api/weddings/marketplace` is the single definition of this mapping. Deal prices are per guest and only a guide; the agreed total comes from the negotiation. Neither side can accept its own price, and each decision names the `revision` the person was looking at, so an offer cannot be accepted after it changed. Accepting checks the number of events already agreed that day under a lock on the listing. Every step is kept in `wedding_deal_events`.
+
+Suppliers see the couple's name with each request. They see the email address only once the booking is confirmed or the deal is agreed. "My requests" totals confirmed bookings and agreed deals against the budget planned on that device.
+
+## Web routes
+
+| Route                                           | Purpose                                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------- |
+| `/places`                                       | Ceremony places; filter by `ceremonyDate`, `city` and `guests`    |
+| `/places/[id]`                                  | One place                                                         |
+| `/places/[id]/book`                             | Add the place to the cart; accepts `?ceremonyDate=` and `guests=` |
+| `/shops`                                        | Every other shop; filter by `category` and `city`                 |
+| `/shops/[shopId]`                               | One shop with its description and products                        |
+| `/shops/[shopId]/products/[productId]/purchase` | Add a product or service to the cart                              |
+| `/cart`                                         | Items in the cart                                                 |
+| `/cart/purchase`                                | Sign in and place the order                                       |
+| `/weddings`                                     | Planner and inspiration collection                                |
+| `/weddings/marketplace`                         | My requests, and the supplier studio                              |
+
+Next.js requires one parameter name per path level, so the shop folder is `[shopId]` everywhere. The pages live in `apps/nextjs/src/app/(storefront)` and render catalogue data on the server.
+
+The cart is kept on the device (`localStorage`), so nobody needs an account until checkout. `POST checkout` sends the whole cart in one transaction: every item is requested or none is. Each item's key is its idempotency key, so retrying never orders twice. The server uses its own prices and rejects the order if the total on screen differs. Checkout does **not** charge anyone: it creates pending requests that suppliers confirm, and catering or pastry items start a deal. The Expo app still uses its single-screen request flow.
+
 ## Supplier marketplace
 
-The live marketplace is separate from the sample inspiration collection. Open `/weddings/marketplace` on the web, or **Browse supplier rentals** in Expo. Suppliers use the web **Supplier studio** to create a draft listing and explicitly publish or archive it. The database stores supplier-owned listings and daily reservation requests. Listings are supplier-entered, not independently verified.
+The live marketplace is separate from the sample inspiration collection. Couples browse `/places` and `/shops` on the web, or **Browse supplier rentals** in Expo. Suppliers use the web **Supplier studio** to create a draft listing and explicitly publish or archive it. The database stores supplier-owned listings and daily reservation requests. Listings are supplier-entered, not independently verified.
 
 After applying the additive schema configuration, these gateway endpoints are available:
 
-- `GET marketplace?day=YYYY-MM-DD&city=Istanbul`: published listings with remaining confirmed inventory for that day. City is optional. Returns the latest 100 matches; no sample fallback.
-- `GET supplier`: the signed-in supplier's listings and incoming requests.
+- `GET marketplace?day=YYYY-MM-DD&city=Istanbul&category=Flowers`: published listings with remaining confirmed inventory for that day. Day, city and category are optional; `available` is only returned with a day. Returns the latest 100 matches; no sample fallback.
+- `GET supplier`: the signed-in supplier's listings, incoming requests and deals.
+- `GET product?id=&day=`, `GET shops?city=&category=`, `GET shop?id=&day=`: public details behind the storefront pages.
+- `POST checkout`: place every cart item, or none.
+- `POST shop-profile`: update the description, contact and city of an owned shop. A shop is created with the first listing under a business name.
+- `GET deals`: the signed-in couple's deals with their negotiation history.
+- `POST deal-request`: ask a catering or pastry supplier for an offer, with a client idempotency key.
+- `POST deal-decision`: `offer`, `counter`, `accept`, `decline` or `cancel`, with the `revision` being answered.
 - `POST listing`: create a draft or publish/archive an owned listing.
 - `GET bookings`: the signed-in renter's request history.
 - `GET readiness`: a database-only readiness check (200 when ready, 503 otherwise). It checks the wedding tables' required columns, times out after eight seconds, coalesces requests for ten seconds, and never returns connection details or raw provider errors. It does not certify OAuth, payments or external AI/Maps services. Web and Expo show an ordinary service-status message with a retry action when live rentals are unavailable.
-- `POST reservation`: request one rental day and an integer quantity, with a client idempotency key.
+- `POST reservation`: request one day and an integer quantity, with a client idempotency key. Flowers also need `deliveryAddress` and `deliveryTime`.
 - `POST booking-decision`: suppliers confirm/decline pending requests; renters cancel pending requests.
 
 Request creation snapshots the rental title, business name, public contact details and price. The server calculates the total. Reusing a request key for different details returns a conflict. Pending requests do not reserve stock. Supplier confirmation runs in a database transaction, locks the listing first, and checks confirmed units for the requested day before changing status. Archiving removes a listing from discovery without deleting its reservation history. Details and stock are immutable after creation; suppliers can archive and create a replacement offer. Confirmed cancellations require direct supplier agreement and are not automated.
 
-No real listings are seeded or published during development. The marketplace needs the existing PostgreSQL and authentication configuration, but no paid external API to manage inventory. No payments are collected. Supplier verification, contracts, delivery, fitting appointments, deposits, refunds, tax, payouts and multi-day rentals remain outside this implementation. Database concurrency and authenticated write flows need testing against a configured development PostgreSQL instance.
+No real listings are seeded or published during development. The marketplace needs the existing PostgreSQL and authentication configuration, but no paid external API to manage inventory. No payments are collected. Supplier verification, contracts, delivery tracking, fitting appointments, deposits, refunds, tax, payouts and multi-day rentals remain outside this implementation.
 
 ## Boundaries before launch
 
 The inspiration catalog, prices and coordinates are illustrative; coordinates identify general areas, not verified suppliers. Remote Unsplash imagery is used as visual illustration. The supplier marketplace has separate persistent inventory and supplier-confirmed daily reservations. Vendor verification, deposits, cancellation policies, payment-provider financing, refunds, supplier payouts and cross-device draft reconciliation still need product-specific provider integrations. Sample requests are disabled by default. The application never claims a payment occurred.
 
-No keys, database URL or OAuth credentials are supplied. Offline draft planning works without those services; the original root layouts still require the starter environment to launch normally. Live integrations require account credentials and have not been verified against paid provider accounts.
+No keys, database URL or OAuth credentials are supplied. Offline draft planning works without those services; the root layouts still require the starter environment to launch normally. Live integrations require account credentials and have not been verified against paid provider accounts.
 
 ## Checks
 
@@ -162,16 +215,10 @@ node tests/run-weddings-integration.mjs --prepare-only
 node tests/run-weddings-integration.mjs
 ```
 
-The runner uses the already-locked `tsx` development tool and the existing Drizzle / Vercel PostgreSQL driver; no package manifest or lockfile changes are needed. It creates a uniquely named, loopback-only, disposable PostgreSQL 17 container with no mounted volumes. DDL is generated directly from the actual Drizzle schema. A test-only loopback WebSocket bridge supports the existing driver's transport. The runner overrides the child process's database URL with a localhost sentinel and never connects to the application's database or reads an application `.env` file. Fixture cleanup removes only the container it created.
+The runner uses the already-locked `tsx` development tool and the existing Drizzle / Vercel PostgreSQL driver. Each suite creates its own uniquely named, loopback-only, disposable PostgreSQL 17 container with no mounted volumes, so the suites run in parallel. DDL is generated directly from the actual Drizzle schema. A test-only loopback WebSocket bridge supports the driver's transport. The runner overrides the child process's database URL with a localhost sentinel and never connects to the application's database or reads an application `.env` file. Fixture cleanup removes only the container it created.
 
-The integration suite calls the production marketplace handler with an injected isolated database and covers listing ownership, publication, server-calculated totals, concurrent idempotent requests, unauthorized decisions, concurrent stock confirmations, cancellation rules and request history after archiving. It does not bypass authentication in the deployed gateway; OAuth/session behavior is outside this direct service test. An unavailable Docker engine fails the suite rather than reporting skipped or passed database checks.
+The integration suite calls the production marketplace handler with an injected isolated database and covers listing ownership, publication, server-calculated totals, concurrent idempotent requests, unauthorized decisions, concurrent stock confirmations, cancellation rules, request history after archiving, flower orders, deal negotiation and concurrent deal acceptance. It does not bypass authentication in the deployed gateway; OAuth/session behavior is outside this direct service test. An unavailable Docker engine fails the suite rather than reporting skipped or passed database checks.
 
-On this machine, Docker Desktop could not start. Schema preparation and the non-database checks can run, but the PostgreSQL integration suite remains unverified. No system virtualization settings were changed and no application database was migrated.
-
-The readiness/launcher pass passed all three application TypeScript checks, all 15 non-database tests, and schema preparation under Node 22.21.0. The demo launcher started both services; direct and proxied readiness checks returned 503 with the expected unconfigured-service message, and the browser displayed that message with retry and inspiration controls. The database integration command failed at Docker preflight before creating or contacting a database; it is not counted as a passed integration suite.
-
-Tests cover installment rounding and precision limits, rental matching, draft restoration and Google Maps links. AI/Google paid calls, authenticated database writes, payment processing, native-device rendering and production builds require service configuration and were not exercised.
-
-The supplier-marketplace pass passed all three application TypeScript checks and 12 domain tests. Browser checks verified the rendered marketplace, required supplier fields and a phone-width layout without horizontal overflow. The gateway returned 400 for an invalid rental date and 401 for an unsigned supplier request after a clean restart. An earlier development restart failed in Nitro; no framework or dependency version was changed. Authenticated PostgreSQL writes and concurrent reservation confirmations remain untested until a development database and test accounts are configured.
+Tests cover installment rounding and precision limits, rental matching, draft restoration and Google Maps links. AI and Google paid calls, Discord OAuth and native-device rendering need service configuration and are not covered.
 
 Official integration references: [TanStack server routes](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes), [OpenAI Responses](https://developers.openai.com/api/reference/responses/overview), [Anthropic Messages](https://platform.claude.com/docs/en/api/overview), [Google Places text search](https://developers.google.com/maps/documentation/places/web-service/text-search), [Uber deep links](https://developer.uber.com/docs/riders/ride-requests/tutorials/deep-links/introduction).

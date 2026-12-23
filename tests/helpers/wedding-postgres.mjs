@@ -25,7 +25,7 @@ export async function weddingSchemaSQL() {
 export async function isolatedWeddingDatabase() {
   try {
     await execute("docker", ["info", "--format", "{{.ServerVersion}}"], {
-      timeout: 20000,
+      timeout: 60000,
     });
   } catch {
     throw new Error(
@@ -83,11 +83,23 @@ export async function isolatedWeddingDatabase() {
       { timeout: 120000 },
     );
     let ready = false;
-    for (let attempt = 0; attempt < 30; attempt++) {
+    for (let attempt = 0; attempt < 60; attempt++) {
       try {
         await execute(
           "docker",
-          ["exec", name, "pg_isready", "-U", "wedtopia", "-d", "wedtopia_test"],
+          // Over TCP: the image's first-run setup server only listens on a
+          // socket, and restarts right after a socket check would succeed.
+          [
+            "exec",
+            name,
+            "pg_isready",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            "wedtopia",
+            "-d",
+            "wedtopia_test",
+          ],
           { timeout: 5000 },
         );
         ready = true;

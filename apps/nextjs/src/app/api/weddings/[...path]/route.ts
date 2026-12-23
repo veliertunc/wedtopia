@@ -22,6 +22,14 @@ async function proxy(
       "listing",
       "reservation",
       "booking-decision",
+      "deals",
+      "deal-request",
+      "deal-decision",
+      "product",
+      "shops",
+      "shop",
+      "shop-profile",
+      "checkout",
     ].includes(path[0]!)
   )
     return Response.json({ error: "Not found" }, { status: 404 });

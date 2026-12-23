@@ -6,6 +6,9 @@ export const categories = [
   "Installations",
   "Dresses",
   "Suits & costumes",
+  "Flowers",
+  "Catering",
+  "Pastry",
 ] as const;
 export type Category = (typeof categories)[number];
 export interface Rental {
@@ -144,7 +147,59 @@ export const rentals: Rental[] = [
     lat: 41.05,
     lng: 28.99,
   },
+  {
+    id: "bouquet",
+    name: "The Morning Bouquet",
+    category: "Flowers",
+    city: "Istanbul",
+    area: "Cihangir",
+    price: 5500,
+    capacity: 1,
+    image: "photo-1561181286-d3fee7d55364",
+    tag: "Freshly gathered",
+    description:
+      "A hand-tied seasonal bouquet with matching boutonniere, delivered on the morning of your wedding.",
+    lat: 41.032,
+    lng: 28.983,
+  },
+  {
+    id: "feast",
+    name: "The Long Table Feast",
+    category: "Catering",
+    city: "Istanbul",
+    area: "Beyoglu",
+    price: 48000,
+    capacity: 200,
+    image: "photo-1555244162-803834f70033",
+    tag: "Gather & share",
+    description:
+      "Warm buffet, meze and service staff for up to 200 guests. Final menus are priced by agreement.",
+    lat: 41.034,
+    lng: 28.977,
+  },
+  {
+    id: "cake",
+    name: "The Garden Rose Cake",
+    category: "Pastry",
+    city: "Istanbul",
+    area: "Moda",
+    price: 9500,
+    capacity: 200,
+    image: "photo-1535254973040-607b474cb50d",
+    tag: "The sweetest moment",
+    description:
+      "Four tiers of buttercream and fresh roses, serving up to 200 guests, with delivery and set-up.",
+    lat: 40.981,
+    lng: 29.026,
+  },
 ];
+/** Venues, menus and cakes must suit the whole party; a car or a gown need not. */
+export function suitsGuests(rental: Rental, guests: number) {
+  return (
+    !["Venues", "Catering", "Pastry"].includes(rental.category) ||
+    rental.capacity >= guests
+  );
+}
 export interface WeddingPlan {
   names: string;
   date: string;
@@ -202,7 +257,7 @@ export function suggestBundle(plan: WeddingPlan) {
         (r) =>
           r.category === category &&
           r.city === plan.city &&
-          (category !== "Venues" || r.capacity >= plan.guests),
+          suitsGuests(r, plan.guests),
       )
       .sort((a, b) => a.price - b.price)[0];
     if (

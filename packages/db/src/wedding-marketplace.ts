@@ -3,6 +3,23 @@ import { check, index, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { user } from "./auth-schema";
 
+/** A supplier's storefront. Listings created under the same business name share one. */
+export const weddingShops = pgTable(
+  "wedding_shops",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    ownerId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    name: t.text().notNull(),
+    contact: t.text().notNull(),
+    city: t.text().notNull(),
+    description: t.text().default("").notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (t) => [uniqueIndex("wedding_shop_owner_name").on(t.ownerId, t.name)],
+);
 export const rentalListings = pgTable(
   "wedding_rental_listings",
   (t) => ({
@@ -11,6 +28,10 @@ export const rentalListings = pgTable(
       .text()
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
+    shopId: t
+      .uuid()
+      .notNull()
+      .references(() => weddingShops.id, { onDelete: "restrict" }),
     title: t.text().notNull(),
     businessName: t.text().notNull(),
     contact: t.text().notNull(),
@@ -28,6 +49,7 @@ export const rentalListings = pgTable(
     check("listing_stock_positive", sql`${t.stock} > 0`),
     check("listing_capacity_positive", sql`${t.capacity} > 0`),
     index("listing_discovery").on(t.published, t.city),
+    index("listing_shop").on(t.shopId),
   ],
 );
 export const rentalBookings = pgTable(
@@ -51,6 +73,9 @@ export const rentalBookings = pgTable(
     businessName: t.text().notNull(),
     contact: t.text().notNull(),
     note: t.text().notNull(),
+    // Orders (flowers) are delivered; day rentals leave these empty.
+    deliveryAddress: t.text(),
+    deliveryTime: t.text(),
     status: t.text().default("pending").notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
@@ -67,4 +92,62 @@ export const rentalBookings = pgTable(
       sql`${t.status} IN ('pending','confirmed','declined','cancelled')`,
     ),
   ],
+);
+
+// Negotiated services (catering, pastry). `amount` is the latest proposed total.
+// `revision` increases with every step so nobody can accept terms they have not seen.
+export const weddingDeals = pgTable(
+  "wedding_deals",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    listingId: t
+      .uuid()
+      .notNull()
+      .references(() => rentalListings.id, { onDelete: "restrict" }),
+    renterId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    idempotencyKey: t.uuid().notNull(),
+    day: t.date({ mode: "string" }).notNull(),
+    guests: t.integer().notNull(),
+    brief: t.text().notNull(),
+    title: t.text().notNull(),
+    businessName: t.text().notNull(),
+    contact: t.text().notNull(),
+    amount: t.integer(),
+    status: t.text().default("requested").notNull(),
+    revision: t.integer().default(1).notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (t) => [
+    uniqueIndex("wedding_deal_idempotency").on(t.renterId, t.idempotencyKey),
+    index("wedding_deal_day").on(t.listingId, t.day, t.status),
+    check("wedding_deal_guests", sql`${t.guests} > 0`),
+    check(
+      "wedding_deal_amount",
+      sql`(${t.amount} IS NULL OR ${t.amount} > 0) AND (${t.status} NOT IN ('offered','countered','accepted') OR ${t.amount} IS NOT NULL)`,
+    ),
+    check(
+      "wedding_deal_status",
+      sql`${t.status} IN ('requested','offered','countered','accepted','declined','cancelled')`,
+    ),
+  ],
+);
+export const weddingDealEvents = pgTable(
+  "wedding_deal_events",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    dealId: t
+      .uuid()
+      .notNull()
+      .references(() => weddingDeals.id, { onDelete: "cascade" }),
+    revision: t.integer().notNull(),
+    actor: t.text().notNull(),
+    action: t.text().notNull(),
+    amount: t.integer(),
+    message: t.text().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (t) => [uniqueIndex("wedding_deal_event_revision").on(t.dealId, t.revision)],
 );

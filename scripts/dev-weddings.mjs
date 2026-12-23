@@ -35,12 +35,9 @@ const envRequire = createRequire(require.resolve("dotenv-cli/package.json"));
 envRequire("dotenv").config({ path: path.join(root, ".env"), quiet: true });
 const demo = flags.includes("--demo");
 if (!demo) {
-  const missing = [
-    "POSTGRES_URL",
-    "AUTH_SECRET",
-    "AUTH_DISCORD_ID",
-    "AUTH_DISCORD_SECRET",
-  ].filter((key) => !process.env[key]);
+  const missing = ["POSTGRES_URL", "AUTH_SECRET"].filter(
+    (key) => !process.env[key],
+  );
   if (missing.length)
     throw new Error(
       `Complete your local environment first (${missing.join(", ")}), or use --demo for device-only inspiration planning.`,
@@ -73,8 +70,12 @@ const environment = {
   WEDDINGS_ALLOWED_ORIGINS: [...allowed].join(","),
 };
 // Framework workers may launch `node` by name; keep them on the same runtime too.
-const pathKey = Object.keys(process.env).find(key => key.toLowerCase() === "path") ?? "PATH";
-environment[pathKey] = [path.dirname(process.execPath), process.env[pathKey]].filter(Boolean).join(path.delimiter);
+const pathKey =
+  Object.keys(process.env).find((key) => key.toLowerCase() === "path") ??
+  "PATH";
+environment[pathKey] = [path.dirname(process.execPath), process.env[pathKey]]
+  .filter(Boolean)
+  .join(path.delimiter);
 if (demo)
   Object.assign(environment, {
     CI: "1",

@@ -1,13 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 
-import type { LiveBooking, LiveRental } from "@acme/api/weddings/marketplace";
+import type {
+  LiveBooking,
+  LiveDeal,
+  LiveRental,
+  Shop,
+} from "@acme/api/weddings/marketplace";
 import type { DatabaseReadiness } from "@acme/api/weddings/readiness";
-import { initialPlan, money } from "@acme/api/weddings/domain";
-import { bookingLabels, liveCategories } from "@acme/api/weddings/marketplace";
+import { money, readWeddingPlan } from "@acme/api/weddings/domain";
+import {
+  bookingLabels,
+  committedTotal,
+  liveCategories,
+  priceUnit,
+  stockUnit,
+} from "@acme/api/weddings/marketplace";
 
+import type { DealDecision } from "./deal-card";
 import { authClient } from "~/auth/client";
+import SignInPanel from "../sign-in-panel";
+import DealCard from "./deal-card";
+import ShopForm from "./shop-form";
 
 import "../weddings.css";
 import "./marketplace.css";
@@ -27,21 +43,28 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
     throw new Error(result.details?.[0] ?? result.error ?? "Please try again.");
   return result;
 }
-export default function MarketplaceApp() {
-  const [tab, setTab] = useState("Discover");
-  const [day, setDay] = useState(initialPlan.date);
-  const [city, setCity] = useState("");
-  const [category, setCategory] = useState("All rentals");
-  const [listings, setListings] = useState<LiveRental[]>([]);
+interface SupplierData {
+  shops: Shop[];
+  listings: LiveRental[];
+  bookings: LiveBooking[];
+  deals: LiveDeal[];
+}
+const tabs = ["My requests", "Supplier studio"] as const;
+export default function MarketplaceApp({
+  discordEnabled,
+}: {
+  discordEnabled: boolean;
+}) {
+  const [tab, setTab] = useState<(typeof tabs)[number]>("My requests");
+  const [shops, setShops] = useState<Shop[]>([]);
   const [owned, setOwned] = useState<LiveRental[]>([]);
   const [bookings, setBookings] = useState<LiveBooking[]>([]);
   const [incoming, setIncoming] = useState<LiveBooking[]>([]);
-  const [selected, setSelected] = useState<LiveRental | null>(null);
-  const [quantity, setQuantity] = useState(1);
-  const [note, setNote] = useState("");
+  const [deals, setDeals] = useState<LiveDeal[]>([]);
+  const [incomingDeals, setIncomingDeals] = useState<LiveDeal[]>([]);
+  const [budget, setBudget] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  const [loaded, setLoaded] = useState(false);
   const [service, setService] = useState<DatabaseReadiness | null>(null);
   const [draft, setDraft] = useState({
     title: "",
@@ -54,7 +77,6 @@ export default function MarketplaceApp() {
     stock: 1,
     capacity: 150,
   });
-  const requestKey = useRef("");
   const { data: session } = authClient.useSession();
   async function checkService() {
     try {
@@ -80,42 +102,42 @@ export default function MarketplaceApp() {
   }
   useEffect(() => {
     void checkService();
-  }, []);
-  useEffect(() => {
-    requestKey.current = "";
-  }, [selected, day, quantity, note]);
-  async function discover() {
-    setBusy(true);
-    setStatus("");
-    setSelected(null);
     try {
-      const result = await api<{ listings: LiveRental[] }>(
-        `marketplace?${new URLSearchParams({ day, city: city.trim() })}`,
+      const plan = readWeddingPlan(
+        JSON.parse(localStorage.getItem("wedtopia.plan.v1") ?? "null"),
       );
-      setListings(result.listings);
-      setLoaded(true);
-    } catch (error) {
-      setStatus((error as Error).message);
-      setLoaded(false);
-    } finally {
-      setBusy(false);
+      if (plan) setBudget(plan.budget);
+    } catch {
+      /* Without a readable plan no budget is shown. */
+    }
+  }, []);
+  // Open the account as soon as someone is signed in.
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (userId) void account(tab === "Supplier studio");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `account` only reads through the API
+  }, [userId, tab]);
+  async function reload(supplier: boolean) {
+    if (supplier) {
+      const result = await api<SupplierData>("supplier");
+      setShops(result.shops);
+      setOwned(result.listings);
+      setIncoming(result.bookings);
+      setIncomingDeals(result.deals);
+    } else {
+      const [requests, negotiations] = await Promise.all([
+        api<{ bookings: LiveBooking[] }>("bookings"),
+        api<{ deals: LiveDeal[] }>("deals"),
+      ]);
+      setBookings(requests.bookings);
+      setDeals(negotiations.deals);
     }
   }
   async function account(supplier: boolean) {
     setBusy(true);
     setStatus("");
     try {
-      if (supplier) {
-        const result = await api<{
-          listings: LiveRental[];
-          bookings: LiveBooking[];
-        }>("supplier");
-        setOwned(result.listings);
-        setIncoming(result.bookings);
-      } else {
-        const result = await api<{ bookings: LiveBooking[] }>("bookings");
-        setBookings(result.bookings);
-      }
+      await reload(supplier);
     } catch (error) {
       setStatus((error as Error).message);
     } finally {
@@ -130,51 +152,33 @@ export default function MarketplaceApp() {
       await api(path, body);
       setStatus(
         path === "listing"
-          ? "Rental saved. Refresh your supplier dashboard to see the latest details."
-          : "Request updated. Refresh your requests to see the latest status.",
+          ? "Listing saved."
+          : path === "shop-profile"
+            ? "Shop saved."
+            : path === "deal-decision"
+              ? "Deal updated."
+              : "Request updated.",
       );
-      if (supplier) {
-        const result = await api<{
-          listings: LiveRental[];
-          bookings: LiveBooking[];
-        }>("supplier");
-        setOwned(result.listings);
-        setIncoming(result.bookings);
-      } else {
-        const result = await api<{ bookings: LiveBooking[] }>("bookings");
-        setBookings(result.bookings);
-      }
+      await reload(supplier);
     } catch (error) {
       setStatus((error as Error).message);
     } finally {
       setBusy(false);
     }
   }
-  async function reserve() {
-    if (!selected || busy) return;
-    setBusy(true);
-    setStatus("");
-    requestKey.current ||= crypto.randomUUID();
-    try {
-      await api("reservation", {
-        listingId: selected.id,
-        day,
-        quantity,
-        note,
-        idempotencyKey: requestKey.current,
-      });
-      setSelected(null);
-      setTab("My requests");
-      const result = await api<{ bookings: LiveBooking[] }>("bookings");
-      setBookings(result.bookings);
-      setStatus(
-        "Your request was sent. It does not reserve stock until the supplier confirms. No payment was collected.",
-      );
-    } catch (error) {
-      setStatus((error as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  function dealCard(deal: LiveDeal, supplier = false) {
+    return (
+      <DealCard
+        // A new revision means new terms, so start with an empty reply form.
+        key={`${deal.id}:${deal.revision}`}
+        deal={deal}
+        actor={supplier ? "supplier" : "couple"}
+        busy={busy}
+        onDecide={(decision: DealDecision) =>
+          void mutate("deal-decision", decision, supplier)
+        }
+      />
+    );
   }
   function bookingCard(booking: LiveBooking, supplier = false) {
     return (
@@ -185,10 +189,20 @@ export default function MarketplaceApp() {
           </span>
           <h3>{booking.title}</h3>
           <p>
-            {booking.businessName} · {booking.contact} · {booking.day} ·{" "}
-            {booking.quantity} unit
+            {supplier
+              ? [booking.customer?.name, booking.customer?.email]
+                  .filter(Boolean)
+                  .join(" · ")
+              : `${booking.businessName} · ${booking.contact}`}{" "}
+            · {booking.day} · {booking.quantity}{" "}
+            {booking.deliveryAddress ? "item" : "unit"}
             {booking.quantity === 1 ? "" : "s"}
           </p>
+          {booking.deliveryAddress && (
+            <p>
+              Deliver by {booking.deliveryTime} to {booking.deliveryAddress}
+            </p>
+          )}
           <strong>{money(booking.total)}</strong>
           <small>Request {booking.id.slice(0, 8)} · no online payment</small>
           {booking.note && <p className="wm-note">{booking.note}</p>}
@@ -242,8 +256,8 @@ export default function MarketplaceApp() {
         )}
         {booking.status === "confirmed" && (
           <p>
-            Supplier-confirmed stock for this date. Arrange delivery, fitting,
-            payment and cancellation terms with the supplier before proceeding.
+            Confirmed for this date. Arrange handover, payment and cancellation
+            terms directly before proceeding.
           </p>
         )}
       </article>
@@ -255,9 +269,12 @@ export default function MarketplaceApp() {
         <a className="w-logo" href="/weddings">
           wedtopia.
         </a>
-        <a className="w-link" href="/weddings">
-          ← Back to your wedding
-        </a>
+        <nav aria-label="Main navigation">
+          <Link href="/places">Places</Link>
+          <Link href="/shops">Shops</Link>
+          <Link href="/cart">Cart</Link>
+          <a href="/weddings">Your wedding</a>
+        </nav>
       </header>
       <section className="wm-intro">
         <span className="w-eyebrow w-green">THE PEOPLE BEHIND YOUR DAY</span>
@@ -267,8 +284,8 @@ export default function MarketplaceApp() {
           <em>Real connections.</em>
         </h1>
         <p>
-          Rentals published by suppliers. Find your date, send a request, and
-          let the details come together.
+          Rent your place, order bouquets and flowers, and agree a menu with
+          cooking and pastry firms, all from the people who make it happen.
         </p>
         <small>
           Supplier-entered listings are not independently verified. Confirm all
@@ -277,7 +294,7 @@ export default function MarketplaceApp() {
       </section>
       <div className="wm-content">
         <nav className="wm-tabs" aria-label="Marketplace views">
-          {["Discover", "My requests", "Supplier studio"].map((value) => (
+          {tabs.map((value) => (
             <button
               key={value}
               className={`w-button ${value === tab ? "w-dark" : "w-outline"}`}
@@ -290,38 +307,19 @@ export default function MarketplaceApp() {
             </button>
           ))}
         </nav>
-        {!session && (
-          <div className="wm-signin">
-            <p>
-              Browse freely. Sign in to request rentals or manage your supplier
-              studio.
-            </p>
-            <button
-              className="w-button w-outline"
-              disabled={busy}
-              onClick={() =>
-                void authClient.signIn
-                  .social({
-                    provider: "discord",
-                    callbackURL: "/weddings/marketplace",
-                  })
-                  .then((result) => {
-                    if (result.error)
-                      setStatus(
-                        result.error.message ?? "Sign-in is unavailable.",
-                      );
-                  })
-                  .catch(() =>
-                    setStatus(
-                      "Sign-in is unavailable. Please try again later.",
-                    ),
-                  )
-              }
-            >
-              Sign in with Discord
-            </button>
-          </div>
-        )}
+        <SignInPanel
+          discordEnabled={discordEnabled}
+          callbackURL="/weddings/marketplace"
+          onChange={() => {
+            setShops([]);
+            setOwned([]);
+            setIncoming([]);
+            setIncomingDeals([]);
+            setBookings([]);
+            setDeals([]);
+            setStatus("");
+          }}
+        />
         {service && !service.ready && (
           <aside className="wm-status" role="status">
             <p>{service.message}</p>
@@ -343,193 +341,28 @@ export default function MarketplaceApp() {
             {status}
           </p>
         )}
-        {tab === "Discover" && (
-          <>
-            <form
-              className="wm-search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void discover();
-              }}
-            >
-              <label>
-                Your wedding date
-                <input
-                  type="date"
-                  min={new Date().toISOString().slice(0, 10)}
-                  value={day}
-                  onChange={(e) => {
-                    setDay(e.target.value);
-                    setLoaded(false);
-                    setListings([]);
-                    setSelected(null);
-                  }}
-                  required
-                />
-              </label>
-              <label>
-                City
-                <input
-                  value={city}
-                  placeholder="All cities"
-                  maxLength={100}
-                  onChange={(e) => setCity(e.target.value)}
-                />
-              </label>
-              <label>
-                Rental type
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                >
-                  {["All rentals", ...liveCategories].map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-              <button className="w-button w-dark" disabled={busy}>
-                Find rentals
-              </button>
-            </form>
-            {!loaded && (
-              <div className="w-empty">
-                <h3>A little more to discover.</h3>
-                <p>
-                  Choose your date and search supplier-published rentals. Sample
-                  rentals are available in the inspiration collection.
-                </p>
-              </div>
-            )}
-            {loaded &&
-              !listings.filter(
-                (l) => category === "All rentals" || l.category === category,
-              ).length && (
-                <div className="w-empty">
-                  <h3>No published rentals match yet.</h3>
-                  <p>
-                    Try another city, or publish your first rental in the
-                    supplier studio.
-                  </p>
-                </div>
-              )}
-            <div className="wm-grid">
-              {listings
-                .filter(
-                  (l) => category === "All rentals" || l.category === category,
-                )
-                .map((listing) => (
-                  <article className="wm-listing" key={listing.id}>
-                    <div className="wm-listing-art">
-                      <span>
-                        {listing.category === "Venues"
-                          ? "⌂"
-                          : listing.category === "Vehicles"
-                            ? "↗"
-                            : "✧"}
-                      </span>
-                      <small>
-                        {listing.category} · {listing.city}
-                      </small>
-                    </div>
-                    <div className="wm-listing-copy">
-                      <span className="w-eyebrow w-green">
-                        {listing.businessName} · {listing.contact}
-                      </span>
-                      <h2>{listing.title}</h2>
-                      <p>{listing.description}</p>
-                      <small>
-                        {listing.available} of {listing.stock} units currently
-                        available for {day}
-                        {listing.category === "Venues"
-                          ? ` · ${listing.capacity} guests`
-                          : ""}
-                      </small>
-                      <div className="wm-listing-bottom">
-                        <strong>
-                          {money(listing.price)}
-                          <small> / unit / day</small>
-                        </strong>
-                        <button
-                          className="w-button w-dark"
-                          disabled={busy || !listing.available}
-                          onClick={() => {
-                            setSelected(listing);
-                            setQuantity(1);
-                            setNote("");
-                          }}
-                        >
-                          Request date
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-            </div>
-            {selected && (
-              <section className="wm-reserve">
-                <span className="w-eyebrow w-green">MAKE A CONNECTION</span>
-                <h2>{selected.title}</h2>
-                <p>
-                  {day} · {selected.businessName}. Requests are for a single
-                  rental day. Availability may change before confirmation.
-                </p>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void reserve();
-                  }}
-                >
-                  <div className="w-plan-fields">
-                    <label>
-                      Quantity
-                      <input
-                        type="number"
-                        min={1}
-                        max={selected.stock}
-                        value={quantity}
-                        onChange={(e) => setQuantity(Number(e.target.value))}
-                        required
-                      />
-                    </label>
-                    <label>
-                      A note for the supplier
-                      <textarea
-                        autoFocus
-                        value={note}
-                        maxLength={1000}
-                        onChange={(e) => setNote(e.target.value)}
-                        placeholder="Timing, sizing, setup or delivery preferences…"
-                      />
-                    </label>
-                  </div>
-                  <p>
-                    Requested total:{" "}
-                    <strong>{money(selected.price * (quantity || 0))}</strong>
-                  </p>
-                  <div className="w-modal-actions">
-                    <button className="w-button w-dark" disabled={busy}>
-                      Send request
-                    </button>
-                    <button
-                      className="w-button w-outline"
-                      type="button"
-                      onClick={() => setSelected(null)}
-                    >
-                      Keep browsing
-                    </button>
-                  </div>
-                </form>
-              </section>
-            )}
-          </>
-        )}
         {tab === "My requests" && (
           <section>
             <h2>Your day, taking shape.</h2>
             <p>
-              Pending requests do not hold stock. Only the supplier can confirm
-              a rental. Confirmed reservations cannot be cancelled here.
+              Pending requests do not hold stock. Confirmed bookings and agreed
+              deals cannot be cancelled here. Once a booking or deal is agreed,
+              the supplier can see your email address.
             </p>
+            <div className="wm-summary">
+              <span>
+                Committed{" "}
+                <strong>{money(committedTotal(bookings, deals))}</strong>
+              </span>
+              {budget !== null && (
+                <span>
+                  Left of your {money(budget)} budget{" "}
+                  <strong>
+                    {money(budget - committedTotal(bookings, deals))}
+                  </strong>
+                </span>
+              )}
+            </div>
             <button
               className="w-button w-outline"
               disabled={busy}
@@ -537,6 +370,11 @@ export default function MarketplaceApp() {
             >
               Refresh my requests
             </button>
+            <h3>Catering &amp; pastry deals</h3>
+            {!deals.length && <p>No negotiations yet.</p>}
+            {deals.map((deal) => dealCard(deal))}
+            <h3>Rentals &amp; flower orders</h3>
+            {!bookings.length && <p>No requests yet.</p>}
             {bookings.map((b) => bookingCard(b))}
           </section>
         )}
@@ -547,7 +385,7 @@ export default function MarketplaceApp() {
               Be part of their <em>beautiful day.</em>
             </h2>
             <p>
-              Create a draft, review its details, then publish it. Rental
+              Create a draft, review its details, then publish it. Listing
               details and stock stay fixed after creation; archive and create a
               new listing to change your offer. Existing reservations remain
               visible after archiving.
@@ -566,7 +404,7 @@ export default function MarketplaceApp() {
                 void mutate("listing", { operation: "create", ...draft }, true);
               }}
             >
-              <h3>Create a rental draft</h3>
+              <h3>Create a listing draft</h3>
               <div className="w-plan-fields">
                 <label>
                   Public business contact
@@ -584,7 +422,7 @@ export default function MarketplaceApp() {
               </div>
               <div className="w-plan-fields">
                 <label>
-                  Rental name
+                  Listing name
                   <input
                     required
                     minLength={3}
@@ -633,7 +471,7 @@ export default function MarketplaceApp() {
                   />
                 </label>
                 <label>
-                  Price per unit per day · TRY
+                  Price {priceUnit(draft.category)} · TRY
                   <input
                     type="number"
                     required
@@ -646,7 +484,7 @@ export default function MarketplaceApp() {
                   />
                 </label>
                 <label>
-                  Units available
+                  Available {stockUnit(draft.category)}
                   <input
                     type="number"
                     required
@@ -659,7 +497,7 @@ export default function MarketplaceApp() {
                   />
                 </label>
                 <label>
-                  Guest / item capacity
+                  Guest capacity
                   <input
                     type="number"
                     required
@@ -691,15 +529,31 @@ export default function MarketplaceApp() {
                 Create draft
               </button>
             </form>
-            <h3>Your rentals</h3>
+            <h3>Your shops</h3>
+            {!shops.length && (
+              <p>
+                A shop opens for each business name you use in a listing. You
+                can then introduce it to couples here.
+              </p>
+            )}
+            {shops.map((shop) => (
+              <ShopForm
+                key={shop.id}
+                shop={shop}
+                busy={busy}
+                onSave={(profile) => void mutate("shop-profile", profile, true)}
+              />
+            ))}
+            <h3>Your listings</h3>
+            {!owned.length && <p>No listings yet.</p>}
             {owned.map((listing) => (
               <article className="wm-owned" key={listing.id}>
                 <div>
                   <strong>{listing.title}</strong>
                   <p>
-                    {listing.businessName} · {listing.contact} · {listing.city}{" "}
-                    · {money(listing.price)} / unit / day · {listing.stock}{" "}
-                    units
+                    {listing.category} · {listing.city} · {money(listing.price)}{" "}
+                    {priceUnit(listing.category)} · {listing.stock}{" "}
+                    {stockUnit(listing.category)}
                   </p>
                   <small>
                     {listing.published ? "Published" : "Draft / archived"}
@@ -719,11 +573,15 @@ export default function MarketplaceApp() {
                     )
                   }
                 >
-                  {listing.published ? "Archive" : "Publish rental"}
+                  {listing.published ? "Archive" : "Publish"}
                 </button>
               </article>
             ))}
-            <h3>Incoming requests</h3>
+            <h3>Deals to negotiate</h3>
+            {!incomingDeals.length && <p>No deal requests yet.</p>}
+            {incomingDeals.map((deal) => dealCard(deal, true))}
+            <h3>Incoming orders and rental requests</h3>
+            {!incoming.length && <p>No incoming requests yet.</p>}
             {incoming.map((b) => bookingCard(b, true))}
           </section>
         )}

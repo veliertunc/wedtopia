@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
@@ -7,6 +8,20 @@ await jiti.import("./src/env");
 
 /** @type {import("next").NextConfig} */
 const config = {
+  /** The container image runs Next's self-contained server output */
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? {
+        output: "standalone",
+        outputFileTracingRoot: fileURLToPath(
+          new URL("../../", import.meta.url),
+        ),
+      }
+    : {}),
+
+  async redirects() {
+    return [{ source: "/", destination: "/weddings", permanent: false }];
+  },
+
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: [
     "@acme/api",

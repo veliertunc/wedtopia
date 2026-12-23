@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+
+import { money } from "@acme/api/weddings/domain";
+import { priceUnit } from "@acme/api/weddings/marketplace";
+
+import type { SearchParams } from "../../../../../_lib/gateway";
+import AddToCartForm from "../../../../../_components/add-to-cart-form";
+import { readProduct, readQuery } from "../../../../../_lib/gateway";
+
+export const metadata: Metadata = { title: "Add to cart — Wedtopia" };
+export default async function PurchaseProductPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ shopId: string; productId: string }>;
+  searchParams: SearchParams;
+}) {
+  const { shopId, productId } = await params;
+  const { listing, shop } = await readProduct(productId);
+  if (shop.id !== shopId) notFound();
+  if (listing.category === "Venues") redirect(`/places/${listing.id}/book`);
+  const query = await readQuery(searchParams);
+  return (
+    <>
+      <Link className="w-link" href={`/shops/${shop.id}`}>
+        ← {shop.name}
+      </Link>
+      <h1>{listing.title}</h1>
+      <p className="ws-text">{listing.description}</p>
+      <p className="ws-text">
+        {money(listing.price)} {priceUnit(listing.category)}
+      </p>
+      <AddToCartForm
+        listing={listing}
+        ceremonyDate={query("ceremonyDate")}
+        guestCount={query("guests")}
+      />
+    </>
+  );
+}

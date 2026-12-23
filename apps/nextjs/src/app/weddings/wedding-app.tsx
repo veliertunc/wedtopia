@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 import type { Category, Rental, WeddingPlan } from "@acme/api/weddings/domain";
 import {
@@ -14,6 +15,7 @@ import {
   rentals,
   safePlaceUrl,
   suggestBundle,
+  suitsGuests,
   totalFor,
   uberLink,
 } from "@acme/api/weddings/domain";
@@ -127,7 +129,11 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     </svg>
   );
 }
-export default function WeddingApp() {
+export default function WeddingApp({
+  discordEnabled,
+}: {
+  discordEnabled: boolean;
+}) {
   const [plan, setPlan] = useState<WeddingPlan>(initialPlan);
   const [cloudPlanId, setCloudPlanId] = useState<string>();
   const [ready, setReady] = useState(false);
@@ -233,8 +239,7 @@ export default function WeddingApp() {
   function toggleRental(r: Rental) {
     if (
       !plan.rentalIds.includes(r.id) &&
-      (r.city !== plan.city ||
-        (r.category === "Venues" && r.capacity < plan.guests))
+      (r.city !== plan.city || !suitsGuests(r, plan.guests))
     ) {
       setNotice(
         "This rental does not match your city or guest count. Update your wedding preferences first.",
@@ -358,7 +363,10 @@ export default function WeddingApp() {
           wedtopia<span className="w-logo-dot">.</span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="/weddings/marketplace">Supplier rentals</a>
+          <Link href="/places">Places</Link>
+          <Link href="/shops">Shops</Link>
+          <Link href="/cart">Cart</Link>
+          <Link href="/weddings/marketplace">My requests</Link>
           <a href="#discover" className="active">
             Discover rentals
           </a>
@@ -491,9 +499,20 @@ export default function WeddingApp() {
         <span className="w-demo-label">A curated sample collection</span>
       </section>
       <section className="w-discover" id="discover">
-        <a className="w-link" href="/weddings/marketplace">
-          Browse supplier rentals and availability →
-        </a>
+        <nav className="w-services" aria-label="Book real suppliers">
+          <Link className="w-link" href="/places">
+            Rent a wedding place →
+          </Link>
+          <Link className="w-link" href="/shops?category=Flowers">
+            Order bouquets &amp; flowers →
+          </Link>
+          <Link className="w-link" href="/shops?category=Catering">
+            Agree a menu with caterers →
+          </Link>
+          <Link className="w-link" href="/shops?category=Pastry">
+            Find your cake &amp; pastry shop →
+          </Link>
+        </nav>
         <div className="w-section-head">
           <div>
             <span className="w-eyebrow w-green">
@@ -520,9 +539,18 @@ export default function WeddingApp() {
             >
               <Icon
                 name={
-                  ["spark", "venue", "car", "bag", "flower", "dress", "users"][
-                    i
-                  ]!
+                  [
+                    "spark",
+                    "venue",
+                    "car",
+                    "bag",
+                    "flower",
+                    "dress",
+                    "users",
+                    "flower",
+                    "users",
+                    "heart",
+                  ][i]!
                 }
                 size={19}
               />
@@ -937,6 +965,7 @@ export default function WeddingApp() {
               Save next time as a new celebration
             </button>
             <AccountPanel
+              discordEnabled={discordEnabled}
               onOpen={(saved, id) => {
                 setPlan(saved);
                 setCloudPlanId(id);

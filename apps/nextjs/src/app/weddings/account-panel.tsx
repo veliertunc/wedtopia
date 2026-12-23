@@ -10,10 +10,13 @@ import type {
 import { money, readWeddingPlan } from "@acme/api/weddings/domain";
 
 import { authClient } from "~/auth/client";
+import SignInPanel from "./sign-in-panel";
 
 export default function AccountPanel({
   onOpen,
+  discordEnabled,
 }: {
+  discordEnabled: boolean;
   onOpen: (plan: WeddingPlan, id: string) => void;
 }) {
   const [plans, setPlans] = useState<SavedPlan[]>([]);
@@ -63,32 +66,18 @@ export default function AccountPanel({
       </div>
       <p>
         {session
-          ? `Signed in as ${session.user.name}. Choose a saved celebration to continue on this device.`
+          ? "Choose a saved celebration to continue on this device."
           : "Sign in to reopen your saved plans and see availability requests. Your current draft stays on this device."}
       </p>
-      {!session && (
-        <button
-          className="w-button w-outline"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void authClient.signIn
-              .social({ provider: "discord", callbackURL: "/weddings" })
-              .then((result) => {
-                if (result.error)
-                  setStatus(result.error.message ?? "Sign-in is unavailable.");
-              })
-              .catch(() =>
-                setStatus(
-                  "Sign-in is unavailable. Check the authentication configuration.",
-                ),
-              )
-              .finally(() => setBusy(false));
-          }}
-        >
-          Sign in with Discord
-        </button>
-      )}
+      <SignInPanel
+        discordEnabled={discordEnabled}
+        callbackURL="/weddings"
+        onChange={() => {
+          setPlans([]);
+          setRequests([]);
+          setLoaded(false);
+        }}
+      />
       {status && <p role="status">{status}</p>}
       {loaded && !plans.length && (
         <p>No account plans yet. Save your current wedding to start.</p>

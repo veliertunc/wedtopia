@@ -1478,3 +1478,47 @@
     gap: 8px;
   }
 }
+.w-signin {
+  padding: 16px 0;
+  margin-bottom: 25px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.w-signin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.w-signin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-top: 15px;
+}
+.w-signin label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11px;
+}
+.w-signin input {
+  border: 1px solid #dce2d1;
+  border-radius: 4px;
+  background: #fffdf8;
+  padding: 11px;
+  color: var(--ink);
+  width: 100%;
+}
+.w-signin [role="alert"] {
+  color: #9a3b2e;
+  margin-top: 12px;
+}
+.w-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 30px;
+}

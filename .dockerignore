@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/.nitro
+**/.output
+**/.turbo
+**/.cache
+**/.tanstack
+**/.expo
+**/dist
+.git
+.env
+.env.*
+artifacts
+tests

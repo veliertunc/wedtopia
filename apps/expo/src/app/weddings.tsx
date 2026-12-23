@@ -29,13 +29,16 @@ import {
   readWeddingPlan,
   rentals,
   suggestBundle,
+  suitsGuests,
   totalFor,
   uberLink,
 } from "@acme/api/weddings/domain";
 
+import type { WeddingAuthActions } from "../components/wedding-sign-in";
 import WeddingAccount from "../components/wedding-account";
 import WeddingMarketplace from "../components/wedding-marketplace";
 import WeddingPlaces from "../components/wedding-places";
+import WeddingSignIn from "../components/wedding-sign-in";
 
 const host = Constants.expoConfig?.hostUri?.split(":")[0] ?? "localhost";
 const gatewayUrl =
@@ -50,6 +53,16 @@ const weddingAuth = createAuthClient({
     }),
   ],
 });
+const weddingAuthActions: WeddingAuthActions = {
+  signIn: (input) => weddingAuth.signIn.email(input),
+  signUp: (input) => weddingAuth.signUp.email(input),
+  signOut: () => weddingAuth.signOut(),
+  discord: () =>
+    weddingAuth.signIn.social({
+      provider: "discord",
+      callbackURL: "/weddings",
+    }),
+};
 async function api<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${gatewayUrl}/api/weddings/${path}`, {
     method: body ? "POST" : "GET",
@@ -68,6 +81,7 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
   return result;
 }
 export default function WeddingsScreen() {
+  const { data: session } = weddingAuth.useSession();
   const [plan, setPlan] = useState<WeddingPlan>(initialPlan);
   const [cloudPlanId, setCloudPlanId] = useState<string>();
   const [loaded, setLoaded] = useState(false);
@@ -183,8 +197,7 @@ export default function WeddingsScreen() {
     const rental = rentals.find((r) => r.id === id)!;
     if (
       !plan.rentalIds.includes(id) &&
-      (rental.city !== plan.city ||
-        (rental.category === "Venues" && rental.capacity < plan.guests))
+      (rental.city !== plan.city || !suitsGuests(rental, plan.guests))
     ) {
       Alert.alert(
         "Check your preferences",
@@ -498,14 +511,9 @@ export default function WeddingsScreen() {
                 setCloudPlanId(id);
               }}
             />
-            <Button
-              quiet
-              title="Sign in to gateway"
-              onPress={() => {
-                void weddingAuth.signIn
-                  .social({ provider: "discord", callbackURL: "/weddings" })
-                  .catch((error) => setStatus((error as Error).message));
-              }}
+            <WeddingSignIn
+              userName={session?.user.name}
+              auth={weddingAuthActions}
             />
           </>
         )}
@@ -573,14 +581,9 @@ export default function WeddingsScreen() {
               title={busy ? "Finding inspiration…" : "Send to wedding muse ✧"}
               onPress={() => void send()}
             />
-            <Button
-              quiet
-              title="Sign in to gateway"
-              onPress={() => {
-                void weddingAuth.signIn
-                  .social({ provider: "discord", callbackURL: "/weddings" })
-                  .catch((error) => setStatus((error as Error).message));
-              }}
+            <WeddingSignIn
+              userName={session?.user.name}
+              auth={weddingAuthActions}
             />
           </>
         )}
