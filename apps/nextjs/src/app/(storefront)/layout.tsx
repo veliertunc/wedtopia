@@ -23,6 +23,10 @@ export default function StorefrontLayout({
           Listings are supplier-entered and not independently verified. No
           payment is collected online.
         </p>
+        <p>
+          Own a shop? <Link href="/shops/register">Register it</Link> or{" "}
+          <Link href="/dashboard">open your dashboard</Link>.
+        </p>
       </footer>
     </div>
   );

@@ -512,6 +512,9 @@ export default function WeddingApp({
           <Link className="w-link" href="/shops?category=Pastry">
             Find your cake &amp; pastry shop →
           </Link>
+          <Link className="w-link" href="/shops/register">
+            Register your shop →
+          </Link>
         </nav>
         <div className="w-section-head">
           <div>

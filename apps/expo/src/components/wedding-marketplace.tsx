@@ -368,8 +368,8 @@ export default function WeddingMarketplace({
         </View>
       ))}
       <Text style={s.text}>
-        Publish and manage supplier listings in the web app’s Supplier studio.
-        This app does not collect payments.
+        Own a shop? Register and manage it in the web app’s shop dashboard. This
+        app does not collect payments.
       </Text>
     </View>
   );

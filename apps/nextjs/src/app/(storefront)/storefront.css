@@ -217,3 +217,7 @@
     padding: 5px 20px 20px;
   }
 }
+/* Links inside a sentence need to look like links. */
+.ws-page p a {
+  text-decoration: underline;
+}

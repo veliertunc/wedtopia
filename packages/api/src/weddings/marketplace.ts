@@ -35,6 +35,10 @@ export function stockUnit(category: string) {
     deal: "events that day",
   }[serviceKind(category)];
 }
+/** Only places and catered services depend on how many guests come. */
+export function hostsGuests(category: string) {
+  return category === "Venues" || serviceKind(category) === "deal";
+}
 /** Suppliers always see a name; the email is shared once both sides agree. */
 export interface Customer {
   name: string;
@@ -57,7 +61,13 @@ export interface LiveRental {
   published: boolean;
   createdAt: string;
   available?: number;
+  /** Photo ids, cover first. */
+  photos: string[];
 }
+export const maxPhotos = 8;
+/** The browser shrinks photos below this before sending them. */
+export const maxPhotoBytes = 1000000;
+export const photoUrl = (id: string) => `/api/weddings/photo?id=${id}`;
 export interface Shop {
   id: string;
   name: string;
@@ -69,6 +79,8 @@ export interface Shop {
 export interface ShopSummary extends Shop {
   categories: string[];
   products: number;
+  /** The cover of the newest product that has photos. */
+  photo: string | null;
 }
 export interface LiveBooking {
   id: string;
@@ -206,6 +218,27 @@ export function dealStatusAfter(action: DealAction): DealStatus {
     } as const
   )[action];
 }
+/** What a shop owner's dashboard loads. */
+export interface ShopDashboard {
+  shops: Shop[];
+  listings: LiveRental[];
+  bookings: LiveBooking[];
+  deals: LiveDeal[];
+  /** Confirmed bookings and agreed deals of all time, in TRY. */
+  confirmedTotal: number;
+}
+/** Requests where the shop has to answer next. */
+export function awaitingShop({
+  bookings,
+  deals,
+}: Pick<ShopDashboard, "bookings" | "deals">) {
+  return {
+    bookings: bookings.filter((b) => b.status === "pending"),
+    deals: deals.filter(
+      (d) => d.status === "requested" || d.status === "countered",
+    ),
+  };
+}
 /** Only what suppliers have agreed to; pending requests are not commitments. */
 export function committedTotal(
   bookings: Pick<LiveBooking, "status" | "total">[],
@@ -269,8 +302,7 @@ export const maxCartItems = 20;
 /** Availability in words, such as "Available" or "3 items available". */
 export function availabilityText(category: string, available: number) {
   if (!available) return "Fully booked on this date";
-  if (category === "Venues" || serviceKind(category) === "deal")
-    return "Available on this date";
+  if (hostsGuests(category)) return "Available on this date";
   const unit = serviceKind(category) === "order" ? "item" : "unit";
   return `${available} ${unit}${available === 1 ? "" : "s"} available on this date`;
 }

@@ -1,0 +1,250 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import type { LiveRental } from "@acme/api/weddings/marketplace";
+import {
+  hostsGuests,
+  liveCategories,
+  priceUnit,
+  serviceKind,
+  stockUnit,
+} from "@acme/api/weddings/marketplace";
+
+import { useShop } from "../_lib/shop-data";
+
+const howItWorks = {
+  rental: "Couples ask for a date and you confirm it.",
+  order: "Couples choose a quantity, delivery address and time. You confirm.",
+  deal: "Couples describe what they want and you reply with a total price.",
+};
+/** Adds a product, optionally from a copy, or edits an existing one. */
+export default function ProductForm({
+  sourceId,
+  copy = false,
+}: {
+  sourceId?: string;
+  copy?: boolean;
+}) {
+  const { data, shop } = useShop();
+  const source = data.listings.find((l) => l.id === sourceId);
+  // Most shops sell one kind of thing, so start from the last one added.
+  const latest = data.listings[0];
+  if (sourceId && !source)
+    return (
+      <div className="w-empty">
+        <h1>We could not find that product.</h1>
+        <Link className="w-button w-dark" href="/dashboard/products">
+          All products
+        </Link>
+      </div>
+    );
+  return (
+    <Fields
+      key={`${sourceId}:${copy}`}
+      editing={copy ? undefined : source}
+      shopId={source?.shopId ?? shop.id}
+      initial={{
+        title: source ? `${source.title}${copy ? " (copy)" : ""}` : "",
+        category: source?.category ?? latest?.category ?? "Flowers",
+        city: source?.city ?? shop.city,
+        description: source?.description ?? "",
+        price: source ? String(source.price) : "",
+        stock: String(source?.stock ?? 1),
+        capacity: String(source?.capacity ?? 100),
+      }}
+    />
+  );
+}
+type Values = Record<
+  | "title"
+  | "category"
+  | "city"
+  | "description"
+  | "price"
+  | "stock"
+  | "capacity",
+  string
+>;
+function Fields({
+  initial,
+  editing,
+  shopId,
+}: {
+  initial: Values;
+  editing?: LiveRental;
+  shopId: string;
+}) {
+  const router = useRouter();
+  const { busy, save } = useShop();
+  const [values, setValues] = useState(initial);
+  const set = (name: keyof Values) => (event: { target: { value: string } }) =>
+    setValues((current) => ({ ...current, [name]: event.target.value }));
+  const guests = hostsGuests(values.category);
+
+  async function submit(button: string) {
+    const product = {
+      title: values.title,
+      city: values.city,
+      description: values.description,
+      price: Number(values.price),
+      stock: Number(values.stock),
+      capacity: guests ? Number(values.capacity) : 1,
+    };
+    const saved = editing
+      ? await save(
+          "listing",
+          { operation: "update", id: editing.id, ...product },
+          "Product saved.",
+        )
+      : await save(
+          "listing",
+          {
+            operation: "create",
+            shopId,
+            category: values.category,
+            publish: button !== "hidden",
+            ...product,
+          },
+          button === "hidden"
+            ? `${values.title} saved. Publish it when it is ready.`
+            : `${values.title} published.`,
+        );
+    if (!saved) return;
+    if (button === "another") {
+      // The next product is usually similar, so keep everything but its text.
+      setValues((current) => ({ ...current, title: "", description: "" }));
+      document.querySelector<HTMLInputElement>("[name=title]")?.focus();
+    } else router.push("/dashboard/products");
+  }
+  return (
+    <>
+      <Link className="w-link" href="/dashboard/products">
+        ← All products
+      </Link>
+      <h1>{editing ? "Edit product" : "Add a product"}</h1>
+      <form
+        className="ws-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const button = (event.nativeEvent as SubmitEvent).submitter;
+          void submit(button?.getAttribute("value") ?? "publish");
+        }}
+      >
+        <div className="w-plan-fields">
+          <label>
+            Category
+            <select
+              disabled={!!editing}
+              value={values.category}
+              onChange={set("category")}
+            >
+              {liveCategories.map((category) => (
+                <option key={category}>{category}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Name
+            <input
+              name="title"
+              required
+              minLength={3}
+              maxLength={120}
+              value={values.title}
+              onChange={set("title")}
+            />
+          </label>
+          <label>
+            Price in TRY, {priceUnit(values.category)}
+            <input
+              type="number"
+              required
+              min={1}
+              max={10000000}
+              value={values.price}
+              onChange={set("price")}
+            />
+          </label>
+          <label>
+            {serviceKind(values.category) === "rental"
+              ? "Units you can rent out per day"
+              : `How many ${stockUnit(values.category)}`}
+            <input
+              type="number"
+              required
+              min={1}
+              max={10000}
+              value={values.stock}
+              onChange={set("stock")}
+            />
+          </label>
+          {guests && (
+            <label>
+              Most guests you can host or serve
+              <input
+                type="number"
+                required
+                min={1}
+                max={10000}
+                value={values.capacity}
+                onChange={set("capacity")}
+              />
+            </label>
+          )}
+          <label>
+            City
+            <input
+              required
+              minLength={2}
+              maxLength={100}
+              value={values.city}
+              onChange={set("city")}
+            />
+          </label>
+          <label className="ws-wide">
+            Description, at least 20 characters
+            <textarea
+              required
+              minLength={20}
+              maxLength={2000}
+              placeholder="What is included, sizes, materials, set-up"
+              value={values.description}
+              onChange={set("description")}
+            />
+          </label>
+        </div>
+        <p>
+          {howItWorks[serviceKind(values.category)]}
+          {editing &&
+            " Changes apply to new requests; past ones keep their price. The category cannot be changed."}
+        </p>
+        <div className="w-modal-actions">
+          <button className="w-button w-dark" value="publish" disabled={busy}>
+            {editing ? "Save" : "Publish"}
+          </button>
+          {!editing && (
+            <>
+              <button
+                className="w-button w-outline"
+                value="another"
+                disabled={busy}
+              >
+                Publish and add another
+              </button>
+              <button
+                className="w-button w-outline"
+                value="hidden"
+                disabled={busy}
+              >
+                Save hidden
+              </button>
+            </>
+          )}
+        </div>
+      </form>
+    </>
+  );
+}

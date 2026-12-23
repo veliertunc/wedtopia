@@ -123,25 +123,25 @@ for (const { name, email, about, listings } of suppliers) {
     if (!response.ok) throw new Error(`${email}: ${data.error}`);
     return data;
   };
-  const existing = (await request("supplier")).listings.map((l) => l.title);
-  for (const listing of listings) {
-    if (existing.includes(listing.title)) continue;
-    const created = await request("listing", {
-      operation: "create",
-      businessName: name,
-      contact: email,
-      city: "Istanbul",
-      ...listing,
-    });
-    await request("listing", { operation: "publish", id: created.listing.id });
-  }
-  for (const shop of (await request("supplier")).shops)
-    if (!shop.description)
-      await request("shop-profile", {
-        id: shop.id,
+  const { shops, listings: products } = await request("supplier");
+  const shop =
+    shops[0] ??
+    (
+      await request("shop-register", {
+        name,
         description: about,
         contact: email,
-        city: shop.city,
+        city: "Istanbul",
+      })
+    ).shop;
+  const existing = products.map((product) => product.title);
+  for (const listing of listings)
+    if (!existing.includes(listing.title))
+      await request("listing", {
+        operation: "create",
+        shopId: shop.id,
+        publish: true,
+        ...listing,
       });
   console.log(`${name}: ready (${email})`);
 }

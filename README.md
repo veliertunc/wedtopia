@@ -6,7 +6,7 @@ Wedtopia is a wedding booking platform. Couples can:
 - order bouquets and flowers from flower shops, delivered on the day
 - negotiate deals with cooking and pastry firms
 
-Suppliers publish listings, confirm requests and make offers in the supplier studio.
+Shops register their own account at `/shops/register`, then add products, confirm orders and make offers in `/dashboard`.
 
 ## Quick start
 

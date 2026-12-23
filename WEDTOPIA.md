@@ -118,7 +118,7 @@ Model identifiers and cost weights are deployment configuration, not frozen clai
 
 ## Authentication
 
-Browsing is public. Everything else needs an account: people join with an email address and password, or with Discord when both Discord variables are set. One account can act as a couple and as a supplier. The browser signs in on the web app; the gateway validates the same session cookie, so `AUTH_SECRET` and the database must be the same for both. Mobile signs in against the gateway through its own Better Auth client.
+Browsing is public. Everything else needs an account: people join with an email address and password, or with Discord when both Discord variables are set. Shops and couples use separate accounts. Shops register at `/shops/register`, which creates the account and its shop together. An account becomes a shop account by owning a shop: it can no longer place orders, and an account that already has wedding requests cannot open one. The browser signs in on the web app; the gateway validates the same session cookie, so `AUTH_SECRET` and the database must be the same for both. Mobile signs in against the gateway through its own Better Auth client.
 
 `AUTH_BASE_URL` is each app's own public origin outside Vercel. Email addresses are not verified and there is no password reset yet, because no email provider is configured. For that reason password and Discord accounts are never merged automatically.
 
@@ -159,7 +159,13 @@ Suppliers see the couple's name with each request. They see the email address on
 | `/cart`                                         | Items in the cart                                                 |
 | `/cart/purchase`                                | Sign in and place the order                                       |
 | `/weddings`                                     | Planner and inspiration collection                                |
-| `/weddings/marketplace`                         | My requests, and the supplier studio                              |
+| `/weddings/marketplace`                         | My requests                                                       |
+| `/shops/register`                               | Create a shop account                                             |
+| `/dashboard`                                    | Shop overview: requests to answer, upcoming dates, sales          |
+| `/dashboard/products`                           | Search, publish, hide, duplicate and delete products              |
+| `/dashboard/products/new`, `/[id]`              | Add (optionally `?copy=<id>`) or edit a product                   |
+| `/dashboard/orders`                             | Confirm orders and negotiate deals                                |
+| `/dashboard/profile`                            | Shop name, description, contact and city                          |
 
 Next.js requires one parameter name per path level, so the shop folder is `[shopId]` everywhere. The pages live in `apps/nextjs/src/app/(storefront)` and render catalogue data on the server.
 
@@ -167,25 +173,26 @@ The cart is kept on the device (`localStorage`), so nobody needs an account unti
 
 ## Supplier marketplace
 
-The live marketplace is separate from the sample inspiration collection. Couples browse `/places` and `/shops` on the web, or **Browse supplier rentals** in Expo. Suppliers use the web **Supplier studio** to create a draft listing and explicitly publish or archive it. The database stores supplier-owned listings and daily reservation requests. Listings are supplier-entered, not independently verified.
+The live marketplace is separate from the sample inspiration collection. Couples browse `/places` and `/shops` on the web, or **Browse supplier rentals** in Expo. Shops manage their products in the web **dashboard** and choose when to publish or hide each one. The database stores supplier-owned listings and daily reservation requests. Listings are supplier-entered, not independently verified.
 
 After applying the additive schema configuration, these gateway endpoints are available:
 
 - `GET marketplace?day=YYYY-MM-DD&city=Istanbul&category=Flowers`: published listings with remaining confirmed inventory for that day. Day, city and category are optional; `available` is only returned with a day. Returns the latest 100 matches; no sample fallback.
-- `GET supplier`: the signed-in supplier's listings, incoming requests and deals.
+- `GET supplier`: everything on the signed-in shop's dashboard. Open requests come first.
+- `POST shop-register`: open the account's one shop. Repeating it with the same name returns the same shop.
 - `GET product?id=&day=`, `GET shops?city=&category=`, `GET shop?id=&day=`: public details behind the storefront pages.
 - `POST checkout`: place every cart item, or none.
-- `POST shop-profile`: update the description, contact and city of an owned shop. A shop is created with the first listing under a business name.
+- `POST shop-profile`: update the name, description, contact and city of an owned shop. Name and contact are copied to its products.
 - `GET deals`: the signed-in couple's deals with their negotiation history.
 - `POST deal-request`: ask a catering or pastry supplier for an offer, with a client idempotency key.
 - `POST deal-decision`: `offer`, `counter`, `accept`, `decline` or `cancel`, with the `revision` being answered.
-- `POST listing`: create a draft or publish/archive an owned listing.
+- `POST listing`: `create` (hidden unless `publish` is true), `update`, `publish` or `archive` up to 100 `ids`, or `delete` a product nobody has requested.
 - `GET bookings`: the signed-in renter's request history.
 - `GET readiness`: a database-only readiness check (200 when ready, 503 otherwise). It checks the wedding tables' required columns, times out after eight seconds, coalesces requests for ten seconds, and never returns connection details or raw provider errors. It does not certify OAuth, payments or external AI/Maps services. Web and Expo show an ordinary service-status message with a retry action when live rentals are unavailable.
 - `POST reservation`: request one day and an integer quantity, with a client idempotency key. Flowers also need `deliveryAddress` and `deliveryTime`.
 - `POST booking-decision`: suppliers confirm/decline pending requests; renters cancel pending requests.
 
-Request creation snapshots the rental title, business name, public contact details and price. The server calculates the total. Reusing a request key for different details returns a conflict. Pending requests do not reserve stock. Supplier confirmation runs in a database transaction, locks the listing first, and checks confirmed units for the requested day before changing status. Archiving removes a listing from discovery without deleting its reservation history. Details and stock are immutable after creation; suppliers can archive and create a replacement offer. Confirmed cancellations require direct supplier agreement and are not automated.
+Request creation snapshots the rental title, business name, public contact details and price. The server calculates the total. Reusing a request key for different details returns a conflict. Pending requests do not reserve stock. Supplier confirmation runs in a database transaction, locks the listing first, and checks confirmed units for the requested day before changing status. Archiving removes a listing from discovery without deleting its reservation history. Edits apply to new requests only, because each request keeps its own title and price. The category is fixed, since it decides how requests work. Confirmed cancellations require direct supplier agreement and are not automated.
 
 No real listings are seeded or published during development. The marketplace needs the existing PostgreSQL and authentication configuration, but no paid external API to manage inventory. No payments are collected. Supplier verification, contracts, delivery tracking, fitting appointments, deposits, refunds, tax, payouts and multi-day rentals remain outside this implementation.
 

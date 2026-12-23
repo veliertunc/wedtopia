@@ -10,6 +10,7 @@ import {
 
 import type { Executor, MarketplaceResult } from "./service-shared";
 import { availableUnits, liveCategories } from "./marketplace";
+import { withPhotos } from "./photos";
 import { daySchema, MarketplaceError, reply } from "./service-shared";
 
 /** Actions anyone can read without an account. */
@@ -77,12 +78,13 @@ export async function confirmedCounts(
   // A listing takes either reservations or deals, never both.
   return new Map([...booked, ...agreed].map((b) => [b.listingId, b.quantity]));
 }
-/** Without a day there is nothing to count, so `available` is left out. */
-async function withAvailability<T extends { id: string; stock: number }>(
-  listings: T[],
+/** Adds photos, and what is left on a day. Without a day `available` is left out. */
+async function withDetails<T extends { id: string; stock: number }>(
+  rows: T[],
   day: string | null,
   db: Executor,
 ) {
+  const listings = await withPhotos(rows, db);
   if (!day) return listings;
   const counts = await confirmedCounts(
     listings.map((l) => l.id),
@@ -127,7 +129,7 @@ export async function catalog(
         .orderBy(desc(rentalListings.createdAt))
         .limit(100);
       return reply({
-        listings: await withAvailability(listings, day, db),
+        listings: await withDetails(listings, day, db),
         day,
       });
     }
@@ -139,6 +141,9 @@ export async function catalog(
           string[]
         >`array_agg(distinct ${rentalListings.category})`,
         products: sql<number>`count(*)::integer`,
+        productIds: sql<
+          string[]
+        >`array_agg(${rentalListings.id} order by ${rentalListings.createdAt} desc)`,
       })
       .from(weddingShops)
       .innerJoin(rentalListings, eq(rentalListings.shopId, weddingShops.id))
@@ -146,7 +151,17 @@ export async function catalog(
       .groupBy(weddingShops.id)
       .orderBy(desc(weddingShops.createdAt))
       .limit(100);
-    return reply({ shops });
+    const products = await withPhotos(
+      shops.flatMap((shop) => shop.productIds.map((id) => ({ id }))),
+      db,
+    );
+    const covers = new Map(products.map((p) => [p.id, p.photos[0]]));
+    return reply({
+      shops: shops.map(({ productIds, ...shop }) => ({
+        ...shop,
+        photo: productIds.map((id) => covers.get(id)).find(Boolean) ?? null,
+      })),
+    });
   }
   const id = z.uuid().parse(query.get("id"));
   if (action === "product") {
@@ -158,7 +173,7 @@ export async function catalog(
         and(eq(rentalListings.id, id), eq(rentalListings.published, true)),
       );
     if (!row) throw new MarketplaceError(404, "This is no longer available.");
-    const [listing] = await withAvailability([row.listing], day, db);
+    const [listing] = await withDetails([row.listing], day, db);
     return reply({ listing, shop: row.shop, day });
   }
   const [shop] = await db
@@ -177,7 +192,7 @@ export async function catalog(
     throw new MarketplaceError(404, "Shop not found.");
   return reply({
     shop,
-    listings: await withAvailability(listings, day, db),
+    listings: await withDetails(listings, day, db),
     day,
   });
 }

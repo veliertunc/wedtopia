@@ -1,5 +1,11 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  check,
+  customType,
+  index,
+  pgTable,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 import { user } from "./auth-schema";
 
@@ -51,6 +57,23 @@ export const rentalListings = pgTable(
     index("listing_discovery").on(t.published, t.city),
     index("listing_shop").on(t.shopId),
   ],
+);
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+/** Product photos, already resized by the browser. The lowest position is the cover. */
+export const weddingPhotos = pgTable(
+  "wedding_photos",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    listingId: t
+      .uuid()
+      .notNull()
+      .references(() => rentalListings.id, { onDelete: "cascade" }),
+    position: t.integer().notNull(),
+    type: t.text().notNull(),
+    data: bytea().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (t) => [index("wedding_photo_listing").on(t.listingId, t.position)],
 );
 export const rentalBookings = pgTable(
   "wedding_rental_bookings",

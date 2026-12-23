@@ -1504,7 +1504,8 @@
   gap: 7px;
   font-size: 11px;
 }
-.w-signin input {
+.w-signin input,
+.w-signin textarea {
   border: 1px solid #dce2d1;
   border-radius: 4px;
   background: #fffdf8;

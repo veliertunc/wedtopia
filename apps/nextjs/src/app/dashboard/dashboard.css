@@ -1,0 +1,113 @@
+/* The shop dashboard reuses the storefront styles; these are its own parts. */
+.wd-page .w-signin {
+  margin-top: 60px;
+  border-bottom: 0;
+}
+.wd-page .wm-request p,
+.wd-page .wm-deal-history li,
+.wd-page .wm-status {
+  font-size: 14px;
+}
+.wd-page .wm-request small {
+  font-size: 12px;
+}
+.wd-page .ws-lines strong {
+  font-weight: 500;
+}
+.wd-page button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.wd-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 25px;
+  margin: 35px 0;
+  padding: 25px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.wd-stats dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.wd-stats dd {
+  margin: 8px 0 0;
+  font:
+    normal 28px/1.2 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.wd-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 25px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.wd-bulk label {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 130px;
+}
+.wd-page input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #2e4439;
+}
+.wd-products {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wd-products li {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wd-product {
+  flex: 1;
+  min-width: 0;
+}
+.wd-page .wd-product h2 {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.wd-product p {
+  color: var(--muted);
+  margin-top: 5px;
+}
+.wd-badge {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #e1e9d5;
+  color: #3c5230;
+}
+.wd-badge.wd-off {
+  background: #eeece4;
+  color: #6b675a;
+}
+.wd-actions {
+  display: flex;
+  gap: 18px;
+}
+@media (max-width: 900px) {
+  .wd-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wd-products li {
+    flex-wrap: wrap;
+  }
+  .wd-product {
+    flex-basis: calc(100% - 40px);
+  }
+  .wd-badge {
+    margin-left: 33px;
+  }
+}

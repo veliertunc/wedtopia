@@ -4,8 +4,8 @@ import type { LiveRental } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
 import {
   availabilityText,
+  hostsGuests,
   priceUnit,
-  serviceKind,
 } from "@acme/api/weddings/marketplace";
 
 import CategoryArt from "./category-art";
@@ -19,8 +19,7 @@ export default function ListingCard({
   href: string;
   action: string;
 }) {
-  const seatsGuests =
-    listing.category === "Venues" || serviceKind(listing.category) === "deal";
+  const seatsGuests = hostsGuests(listing.category);
   return (
     <article className="wm-listing">
       <CategoryArt category={listing.category} label={listing.city} />

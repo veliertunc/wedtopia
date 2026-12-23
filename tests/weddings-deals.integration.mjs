@@ -26,23 +26,27 @@ test(
       ).data;
     const expectStatus = (status) => (error) =>
       error instanceof MarketplaceError && error.status === status;
-    const publish = async (values) => {
-      const { listing } = await call("listing", "supplier", {
-        operation: "create",
-        businessName: "Fixture supplier",
-        contact: "supplier@example.invalid",
-        city: "Istanbul",
-        description: "A test-only listing in an isolated database.",
-        ...values,
-      });
-      await call("listing", "supplier", {
-        operation: "publish",
-        id: listing.id,
-      });
-      return listing;
-    };
+    const openShop = async (owner, name) =>
+      (
+        await call("shop-register", owner, {
+          name,
+          contact: `${owner}@example.invalid`,
+          city: "Istanbul",
+          description: "A test-only shop in an isolated database.",
+        })
+      ).shop;
+    const publish = async (values, shop = supplierShop) =>
+      (
+        await call("listing", shop.ownerId, {
+          operation: "create",
+          shopId: shop.id,
+          description: "A test-only listing in an isolated database.",
+          publish: true,
+          ...values,
+        })
+      ).listing;
     await fixture.db.insert(user).values(
-      ["supplier", "couple-a", "couple-b"].map((id) => ({
+      ["supplier", "venue-owner", "couple-a", "couple-b"].map((id) => ({
         id,
         name: `Name ${id}`,
         email: `${id}@example.invalid`,
@@ -51,6 +55,7 @@ test(
         updatedAt: new Date(),
       })),
     );
+    const supplierShop = await openShop("supplier", "Fixture supplier");
     const flowers = await publish({
       title: "Peony bouquet",
       category: "Flowers",
@@ -133,14 +138,16 @@ test(
       assert.equal(after.customer.email, "couple-a@example.invalid");
     });
     await t.test("shops group products and leave out places", async () => {
-      await publish({
-        title: "Garden terrace",
-        businessName: "Fixture venues",
-        category: "Venues",
-        price: 50000,
-        stock: 1,
-        capacity: 150,
-      });
+      await publish(
+        {
+          title: "Garden terrace",
+          category: "Venues",
+          price: 50000,
+          stock: 1,
+          capacity: 150,
+        },
+        await openShop("venue-owner", "Fixture venues"),
+      );
       const { shops } = await call("shops", null, null, "");
       assert.equal(shops.length, 1);
       assert.deepEqual([...shops[0].categories].sort(), [
@@ -168,6 +175,7 @@ test(
       await assert.rejects(
         call("shop-profile", "couple-a", {
           id: shop.id,
+          name: "Taken over",
           description: "Taking over someone else's shop",
           contact: "nobody",
           city: "Izmir",

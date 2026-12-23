@@ -10,6 +10,7 @@ for (const name of [
   "wedding_rental_listings",
   "wedding_rental_bookings",
   "wedding_shops",
+  "wedding_photos",
   "wedding_deals",
   "wedding_deal_events",
   "wedding_deal_amount",

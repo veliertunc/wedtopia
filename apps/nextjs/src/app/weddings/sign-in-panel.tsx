@@ -1,18 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { authClient } from "~/auth/client";
 
-/** Shows who is signed in, or lets a couple or supplier sign in or join. */
+/** Shows who is signed in, or lets a couple sign in or join, or a shop sign in. */
 export default function SignInPanel({
   discordEnabled,
   callbackURL,
   onChange,
+  shop = false,
 }: {
   discordEnabled: boolean;
   callbackURL: string;
   onChange?: () => void;
+  /** Shops register on their own page, so this panel only signs them in. */
+  shop?: boolean;
 }) {
   const { data: session, isPending } = authClient.useSession();
   const [joining, setJoining] = useState(false);
@@ -72,9 +76,11 @@ export default function SignInPanel({
       }}
     >
       <p>
-        {joining
-          ? "One account for couples and suppliers."
-          : "Sign in to send requests, agree deals or run your supplier studio."}
+        {shop
+          ? "Sign in with your shop account."
+          : joining
+            ? "Create your couple account."
+            : "Sign in to send requests and agree deals."}
       </p>
       <div className="w-signin-fields">
         {joining && (
@@ -116,16 +122,22 @@ export default function SignInPanel({
         <button className="w-button w-dark" disabled={busy}>
           {joining ? "Create account" : "Sign in"}
         </button>
-        <button
-          className="w-link"
-          type="button"
-          onClick={() => {
-            setJoining(!joining);
-            setStatus("");
-          }}
-        >
-          {joining ? "I already have an account" : "Create an account"}
-        </button>
+        {shop ? (
+          <Link className="w-link" href="/shops/register">
+            Register a new shop
+          </Link>
+        ) : (
+          <button
+            className="w-link"
+            type="button"
+            onClick={() => {
+              setJoining(!joining);
+              setStatus("");
+            }}
+          >
+            {joining ? "I already have an account" : "Create an account"}
+          </button>
+        )}
         {discordEnabled && (
           <button
             className="w-button w-outline"

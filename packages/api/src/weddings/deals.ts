@@ -18,7 +18,13 @@ import {
   dealStatusAfter,
   serviceKind,
 } from "./marketplace";
-import { daySchema, MarketplaceError, reply, today } from "./service-shared";
+import {
+  daySchema,
+  MarketplaceError,
+  rejectShopAccount,
+  reply,
+  today,
+} from "./service-shared";
 
 type Deal = typeof weddingDeals.$inferSelect;
 
@@ -47,8 +53,17 @@ export async function supplierDeals(ownerId: string, db: Database) {
     .innerJoin(rentalListings, eq(weddingDeals.listingId, rentalListings.id))
     .innerJoin(user, eq(weddingDeals.renterId, user.id))
     .where(eq(rentalListings.ownerId, ownerId))
-    .orderBy(desc(weddingDeals.createdAt))
-    .limit(100);
+    // Open negotiations first, then agreed events ahead, then history.
+    .orderBy(
+      desc(
+        sql`${weddingDeals.status} in ('requested', 'offered', 'countered')`,
+      ),
+      desc(
+        sql`${weddingDeals.status} = 'accepted' and ${weddingDeals.day} >= ${today()}`,
+      ),
+      desc(weddingDeals.createdAt),
+    )
+    .limit(200);
   return withEvents(
     rows.map(({ deal, name, email }) => ({
       ...deal,
@@ -126,6 +141,7 @@ export async function requestDeal(userId: string, body: unknown, db: Executor) {
     );
   if (listing.ownerId === userId)
     throw new MarketplaceError(400, "You cannot request your own service.");
+  await rejectShopAccount(userId, db);
   if (input.guests > listing.capacity)
     throw new MarketplaceError(
       400,

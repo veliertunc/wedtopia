@@ -24,7 +24,11 @@ const loader = path.join(
 // Each suite owns a separate disposable database, so Node runs them in parallel.
 const targets = flags.includes("--prepare-only")
   ? ["tests/helpers/check-wedding-schema.mjs"]
-  : ["tests/weddings.integration.mjs", "tests/weddings-deals.integration.mjs"];
+  : [
+      "tests/weddings.integration.mjs",
+      "tests/weddings-deals.integration.mjs",
+      "tests/weddings-shops.integration.mjs",
+    ];
 // A sentinel prevents this isolated test process from ever using a real application database.
 const child = spawn(
   process.execPath,

@@ -35,13 +35,17 @@ test(
       await t.test(
         "ownership, draft publication and public inventory",
         async () => {
+          const { shop } = await call("shop-register", "supplier", {
+            name: "Fixture supplier",
+            contact: "supplier@example.invalid",
+            city: "Istanbul",
+            description: "A test-only supplier in an isolated database.",
+          });
           ({ listing } = await call("listing", "supplier", {
             operation: "create",
+            shopId: shop.id,
             title: "Integration garden",
-            businessName: "Fixture supplier",
-            contact: "supplier@example.invalid",
             category: "Venues",
-            city: "Istanbul",
             description: "A test-only garden listing in an isolated database.",
             price: 50000,
             stock: 1,
@@ -55,13 +59,13 @@ test(
           await assert.rejects(
             call("listing", "other-supplier", {
               operation: "publish",
-              id: listing.id,
+              ids: [listing.id],
             }),
             expectStatus(404),
           );
           await call("listing", "supplier", {
             operation: "publish",
-            id: listing.id,
+            ids: [listing.id],
           });
           const publicRental = (await call("marketplace", null)).listings[0];
           assert.equal(publicRental.available, 1);
@@ -181,7 +185,7 @@ test(
         async () => {
           await call("listing", "supplier", {
             operation: "archive",
-            id: listing.id,
+            ids: [listing.id],
           });
           assert.equal((await call("marketplace", null)).listings.length, 0);
           await assert.rejects(

@@ -36,6 +36,14 @@ export const weddingSchemaColumns: Record<string, readonly string[]> = {
     "published",
     "created_at",
   ],
+  wedding_photos: [
+    "id",
+    "listing_id",
+    "position",
+    "type",
+    "data",
+    "created_at",
+  ],
   wedding_rental_bookings: [
     "id",
     "listing_id",

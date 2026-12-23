@@ -29,6 +29,10 @@ async function proxy(
       "shops",
       "shop",
       "shop-profile",
+      "shop-register",
+      "photo",
+      "photo-add",
+      "photo-order",
       "checkout",
     ].includes(path[0]!)
   )
@@ -53,6 +57,14 @@ async function proxy(
       cache: "no-store",
       signal: AbortSignal.timeout(90000),
     });
+    if (path[0] === "photo" && response.ok)
+      return new Response(response.body, {
+        headers: Object.fromEntries(
+          ["Content-Type", "Cache-Control", "X-Content-Type-Options"].map(
+            (name) => [name, response.headers.get(name) ?? ""],
+          ),
+        ),
+      });
     return new Response(response.body, {
       status: response.status,
       headers: {

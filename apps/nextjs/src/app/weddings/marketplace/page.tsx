@@ -4,8 +4,8 @@ import { env } from "~/env";
 import MarketplaceApp from "./marketplace-app";
 
 export const metadata: Metadata = {
-  title: "Wedtopia — Your requests and supplier studio",
-  description: "Follow your bookings and deals, or run your wedding business.",
+  title: "Wedtopia — Your requests",
+  description: "Follow your bookings and deals.",
 };
 // Read sign-in options when the server runs, not when the image is built.
 export const dynamic = "force-dynamic";

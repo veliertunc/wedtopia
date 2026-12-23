@@ -2,33 +2,29 @@ import { z } from "zod/v4";
 
 import { and, desc, eq, sql } from "@acme/db";
 import { db as defaultDatabase } from "@acme/db/client";
-import { user } from "@acme/db/schema";
-import {
-  rentalBookings,
-  rentalListings,
-  weddingShops,
-} from "@acme/db/wedding-marketplace";
+import { rentalBookings, rentalListings } from "@acme/db/wedding-marketplace";
 
 import type { BookingStatus } from "./marketplace";
 import type { Database, Executor, MarketplaceResult } from "./service-shared";
 import { catalog, catalogActions, confirmedCounts } from "./catalog";
-import {
-  dealMarketplace,
-  dealRequestSchema,
-  requestDeal,
-  supplierDeals,
-} from "./deals";
+import { dealMarketplace, dealRequestSchema, requestDeal } from "./deals";
 import {
   availableUnits,
   bookingTotal,
   canTransition,
-  liveCategories,
   maxCartItems,
   serviceKind,
 } from "./marketplace";
-import { daySchema, MarketplaceError, reply } from "./service-shared";
+import {
+  daySchema,
+  MarketplaceError,
+  rejectShopAccount,
+  reply,
+} from "./service-shared";
+import { shopActions, shopService } from "./shops";
 
 export { catalogActions } from "./catalog";
+export { readPhoto } from "./photos";
 export { MarketplaceError, type MarketplaceResult } from "./service-shared";
 
 const reservationSchema = z.object({
@@ -82,6 +78,7 @@ async function reserve(userId: string, body: unknown, db: Executor) {
     throw new MarketplaceError(404, "This rental is no longer published.");
   if (listing.ownerId === userId)
     throw new MarketplaceError(400, "You cannot request your own rental.");
+  await rejectShopAccount(userId, db);
   const kind = serviceKind(listing.category);
   if (kind === "deal")
     throw new MarketplaceError(
@@ -201,47 +198,8 @@ export async function marketplace(
       401,
       "Sign in to your account to manage rentals.",
     );
-  if (action === "supplier") {
-    const listings = await db
-      .select()
-      .from(rentalListings)
-      .where(eq(rentalListings.ownerId, userId))
-      .orderBy(desc(rentalListings.createdAt))
-      .limit(100);
-    const bookings = listings.length
-      ? await db
-          .select({
-            booking: rentalBookings,
-            name: user.name,
-            email: user.email,
-          })
-          .from(rentalBookings)
-          .innerJoin(
-            rentalListings,
-            eq(rentalBookings.listingId, rentalListings.id),
-          )
-          .innerJoin(user, eq(rentalBookings.renterId, user.id))
-          .where(eq(rentalListings.ownerId, userId))
-          .orderBy(desc(rentalBookings.createdAt))
-          .limit(100)
-      : [];
-    return reply({
-      shops: await db
-        .select()
-        .from(weddingShops)
-        .where(eq(weddingShops.ownerId, userId))
-        .orderBy(desc(weddingShops.createdAt)),
-      listings,
-      bookings: bookings.map(({ booking, name, email }) => ({
-        ...booking,
-        customer: {
-          name,
-          email: booking.status === "confirmed" ? email : null,
-        },
-      })),
-      deals: await supplierDeals(userId, db),
-    });
-  }
+  if (shopActions.includes(action))
+    return shopService(action, userId, body, db);
   if (action === "bookings")
     return reply({
       bookings: await db
@@ -253,86 +211,6 @@ export async function marketplace(
     });
   if (["deals", "deal-request", "deal-decision"].includes(action))
     return dealMarketplace(action, userId, body, db);
-  if (action === "shop-profile") {
-    const { id, ...profile } = z
-      .object({
-        id: z.uuid(),
-        description: z.string().trim().min(20).max(2000),
-        contact: z.string().trim().min(3).max(200),
-        city: z.string().trim().min(2).max(100),
-      })
-      .parse(body);
-    const [shop] = await db
-      .update(weddingShops)
-      .set(profile)
-      .where(and(eq(weddingShops.id, id), eq(weddingShops.ownerId, userId)))
-      .returning();
-    if (!shop)
-      throw new MarketplaceError(404, "Shop not found in your account.");
-    return reply({ shop });
-  }
-  if (action === "listing") {
-    const command = z
-      .discriminatedUnion("operation", [
-        z.object({
-          operation: z.literal("create"),
-          title: z.string().trim().min(3).max(120),
-          businessName: z.string().trim().min(2).max(120),
-          contact: z.string().trim().min(3).max(200),
-          category: z.enum(liveCategories),
-          city: z.string().trim().min(2).max(100),
-          description: z.string().trim().min(20).max(2000),
-          price: z.number().int().min(1).max(10000000),
-          stock: z.number().int().min(1).max(10000),
-          capacity: z.number().int().min(1).max(10000),
-        }),
-        z.object({ operation: z.enum(["publish", "archive"]), id: z.uuid() }),
-      ])
-      .parse(body);
-    if (command.operation === "create") {
-      const { operation: _, ...values } = command;
-      await db
-        .insert(weddingShops)
-        .values({
-          ownerId: userId,
-          name: values.businessName,
-          contact: values.contact,
-          city: values.city,
-        })
-        .onConflictDoNothing();
-      const [shop] = await db
-        .select()
-        .from(weddingShops)
-        .where(
-          and(
-            eq(weddingShops.ownerId, userId),
-            eq(weddingShops.name, values.businessName),
-          ),
-        );
-      if (!shop) throw new MarketplaceError(409, "Please try again.");
-      const [listing] = await db
-        .insert(rentalListings)
-        .values({ ...values, ownerId: userId, shopId: shop.id })
-        .returning();
-      return reply({ listing }, 201);
-    }
-    const [listing] = await db
-      .update(rentalListings)
-      .set({ published: command.operation === "publish" })
-      .where(
-        and(
-          eq(rentalListings.id, command.id),
-          eq(rentalListings.ownerId, userId),
-        ),
-      )
-      .returning();
-    if (!listing)
-      throw new MarketplaceError(
-        404,
-        "Rental not found in your supplier account.",
-      );
-    return reply({ listing });
-  }
   if (action === "reservation") {
     const { booking, created } = await reserve(userId, body, db);
     return reply({ booking }, created ? 201 : 200);
