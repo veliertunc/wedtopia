@@ -8,7 +8,9 @@ import type {
   SavedPlan,
 } from "@acme/api/weddings/saved-plans";
 import { money, readWeddingPlan } from "@acme/api/weddings/domain";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { authClient } from "~/auth/client";
 import SignInPanel from "./sign-in-panel";
 
@@ -53,10 +55,17 @@ export default function AccountPanel({
     }
   }
   return (
-    <section className="w-account" aria-label="Wedding account">
-      <div className="w-account-head">
-        <h3>Your saved celebrations</h3>
-        <button className="w-link" disabled={busy} onClick={() => void load()}>
+    <section
+      className="border-line mt-[30px] border-t pt-5"
+      aria-label="Wedding account"
+    >
+      <div className="flex items-center justify-between gap-[15px] max-[500px]:block">
+        <h3 className={ui.dialogSubtitle}>Your saved celebrations</h3>
+        <button
+          className={ui.textLink}
+          disabled={busy}
+          onClick={() => void load()}
+        >
           {busy
             ? "Opening…"
             : loaded
@@ -64,12 +73,13 @@ export default function AccountPanel({
               : "Open account plans"}
         </button>
       </div>
-      <p>
+      <p className="text-soft my-2.5 text-[11px] leading-[1.8]">
         {session
           ? "Choose a saved celebration to continue on this device."
           : "Sign in to reopen your saved plans and see availability requests. Your current draft stays on this device."}
       </p>
       <SignInPanel
+        compact
         discordEnabled={discordEnabled}
         callbackURL="/weddings"
         onChange={() => {
@@ -78,20 +88,34 @@ export default function AccountPanel({
           setLoaded(false);
         }}
       />
-      {status && <p role="status">{status}</p>}
+      {status && (
+        <p className="text-soft my-2.5 text-[11px] leading-[1.8]" role="status">
+          {status}
+        </p>
+      )}
       {loaded && !plans.length && (
-        <p>No account plans yet. Save your current wedding to start.</p>
+        <p className="text-soft my-2.5 text-[11px] leading-[1.8]">
+          No account plans yet. Save your current wedding to start.
+        </p>
       )}
       {plans.map((saved) => (
-        <article className="w-account-item" key={saved.id}>
+        <article
+          className="border-line flex items-center justify-between gap-4 border-b py-4 max-[500px]:flex-col max-[500px]:items-start max-[500px]:gap-2"
+          key={saved.id}
+        >
           <div>
-            <strong>{saved.data.names}</strong>
-            <small>
+            <strong className="text-[13px] font-medium">
+              {saved.data.names}
+            </strong>
+            <small className="text-soft mt-[5px] block text-[10px]">
               {saved.data.city} · {saved.data.date} · {saved.data.guests} guests
             </small>
           </div>
           <button
-            className="w-button w-outline"
+            className={cn(
+              ui.smallOutlineButton,
+              "px-[13px] py-2.5 text-[10px] whitespace-normal",
+            )}
             onClick={() => {
               const plan = readWeddingPlan(saved.data);
               if (!plan) {
@@ -112,20 +136,29 @@ export default function AccountPanel({
       ))}
       {loaded && (
         <>
-          <h3>Availability requests</h3>
-          <p>
+          <h3 className={ui.dialogSubtitle}>Availability requests</h3>
+          <p className="text-soft my-2.5 text-[11px] leading-[1.8]">
             Sample requests are planning records, not confirmed reservations.
           </p>
-          {!requests.length && <p>No availability requests yet.</p>}
+          {!requests.length && (
+            <p className="text-soft my-2.5 text-[11px] leading-[1.8]">
+              No availability requests yet.
+            </p>
+          )}
           {requests.map((request) => (
-            <article className="w-account-item" key={request.id}>
+            <article
+              className="border-line flex items-center justify-between gap-4 border-b py-4 max-[500px]:flex-col max-[500px]:items-start max-[500px]:gap-2"
+              key={request.id}
+            >
               <div>
-                <strong>{request.plan.names}</strong>
-                <small>
+                <strong className="text-[13px] font-medium">
+                  {request.plan.names}
+                </strong>
+                <small className="text-soft mt-[5px] block text-[10px]">
                   {request.plan.date} · {money(request.total)} ·{" "}
                   {request.id.slice(0, 8)}
                 </small>
-                <small>
+                <small className="text-soft mt-[5px] block text-[10px]">
                   {request.status === "pending_supplier_confirmation"
                     ? "Awaiting supplier confirmation"
                     : request.status}

@@ -6,7 +6,9 @@ import Link from "next/link";
 import type { LiveBooking, LiveDeal } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
 import { checkoutRequest } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { authClient } from "~/auth/client";
 import CartLines from "../../_components/cart-lines";
 import EmptyCart from "../../_components/empty-cart";
@@ -64,9 +66,11 @@ export default function Checkout({
 
   if (order)
     return (
-      <section className="wm-status" role="status">
-        <h2>Your order is with the suppliers.</h2>
-        <ul>
+      <section className={ui.status} role="status">
+        <h2 className={cn(ui.title, "mt-[5px]")}>
+          Your order is with the suppliers.
+        </h2>
+        <ul className="my-3.5">
           {order.bookings.map((booking) => (
             <li key={booking.id}>
               {booking.title}, {booking.day}: {money(booking.total)}, awaiting
@@ -79,11 +83,11 @@ export default function Checkout({
             </li>
           ))}
         </ul>
-        <p>
+        <p className="text-soft mb-[18px] leading-[1.9]">
           Total {money(order.total)}. Nothing has been charged. Dates are held
           once each supplier confirms.
         </p>
-        <Link className="w-button w-dark" href="/weddings/marketplace">
+        <Link className={ui.darkButton} href="/weddings/marketplace">
           Follow my requests
         </Link>
       </section>
@@ -103,13 +107,13 @@ export default function Checkout({
         address once they confirm.
       </p>
       {status && (
-        <p className="wm-status" role="alert">
+        <p className={ui.status} role="alert">
           {status}
         </p>
       )}
-      <div className="w-modal-actions">
+      <div className={ui.actions}>
         <button
-          className="w-button w-dark"
+          className={ui.darkButton}
           disabled={busy || !session}
           onClick={() => void placeOrder()}
         >
@@ -119,7 +123,7 @@ export default function Checkout({
               ? "Place order"
               : "Sign in to place your order"}
         </button>
-        <Link className="w-button w-outline" href="/cart">
+        <Link className={ui.outlineButton} href="/cart">
           Edit cart
         </Link>
       </div>

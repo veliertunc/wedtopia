@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 
+import * as ui from "~/app/_components/ui";
 import CartLines from "../_components/cart-lines";
 import EmptyCart from "../_components/empty-cart";
 import { removeFromCart, useCart, useCartReady } from "../_lib/cart-store";
@@ -25,12 +26,16 @@ export default function CartView() {
           }
         }}
       />
-      {status && <p role="alert">{status}</p>}
-      <div className="w-modal-actions">
-        <Link className="w-button w-dark" href="/cart/purchase">
+      {status && (
+        <p className="text-alert" role="alert">
+          {status}
+        </p>
+      )}
+      <div className={ui.actions}>
+        <Link className={ui.darkButton} href="/cart/purchase">
           Go to checkout
         </Link>
-        <Link className="w-button w-outline" href="/shops">
+        <Link className={ui.outlineButton} href="/shops">
           Keep shopping
         </Link>
       </div>

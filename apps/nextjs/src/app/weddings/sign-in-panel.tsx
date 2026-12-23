@@ -3,6 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 
+import { cn } from "@acme/ui";
+
+import * as ui from "~/app/_components/ui";
 import { authClient } from "~/auth/client";
 
 /** Shows who is signed in, or lets a couple sign in or join, or a business sign in. */
@@ -12,6 +15,8 @@ export default function SignInPanel({
   onChange,
   shop = false,
   join = false,
+  className,
+  compact = false,
 }: {
   discordEnabled: boolean;
   callbackURL: string;
@@ -20,6 +25,9 @@ export default function SignInPanel({
   shop?: boolean;
   /** Start with the form for a new couple account. */
   join?: boolean;
+  className?: string;
+  /** Smaller text, for the dialog on the home page. */
+  compact?: boolean;
 }) {
   const { data: session, isPending } = authClient.useSession();
   const [joining, setJoining] = useState(join);
@@ -48,27 +56,46 @@ export default function SignInPanel({
     }
   }
 
+  const panel = cn(
+    "border-line text-soft mb-[25px] border-b py-4",
+    compact ? "text-[12px]" : "mt-[25px] border-t",
+    className,
+  );
+  const dark = compact ? ui.dialogDarkButton : ui.darkButton;
+  const outline = compact ? ui.dialogOutlineButton : ui.outlineButton;
+  const link = cn(ui.textLink, compact && "text-[12px]");
+  const label = cn("flex flex-col gap-[7px]", compact && "text-[11px]");
+  const input = cn(ui.input, compact ? "text-[11px]" : "text-[14px]");
   if (isPending) return null;
   if (session)
     return (
-      <div className="w-signin w-signin-row">
+      <div
+        className={cn(
+          panel,
+          "flex flex-wrap items-center justify-between gap-5",
+        )}
+      >
         <p>
           Signed in as <strong>{session.user.name}</strong> ·{" "}
           {session.user.email}
         </p>
         <button
-          className="w-button w-outline"
+          className={compact ? ui.smallOutlineButton : outline}
           disabled={busy}
           onClick={() => void run(() => authClient.signOut())}
         >
           Sign out
         </button>
-        {status && <p role="alert">{status}</p>}
+        {status && (
+          <p className="text-alert mt-3" role="alert">
+            {status}
+          </p>
+        )}
       </div>
     );
   return (
     <form
-      className="w-signin"
+      className={panel}
       onSubmit={(event) => {
         event.preventDefault();
         void run(() =>
@@ -85,11 +112,12 @@ export default function SignInPanel({
             ? "Create your couple account."
             : "Sign in to send requests and agree deals."}
       </p>
-      <div className="w-signin-fields">
+      <div className="mt-[15px] grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[15px]">
         {joining && (
-          <label>
+          <label className={label}>
             Your name
             <input
+              className={input}
               required
               maxLength={100}
               autoComplete="name"
@@ -98,9 +126,10 @@ export default function SignInPanel({
             />
           </label>
         )}
-        <label>
+        <label className={label}>
           Email
           <input
+            className={input}
             required
             type="email"
             autoComplete="email"
@@ -108,9 +137,10 @@ export default function SignInPanel({
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <label>
+        <label className={label}>
           Password
           <input
+            className={input}
             required
             type="password"
             minLength={8}
@@ -121,17 +151,17 @@ export default function SignInPanel({
           />
         </label>
       </div>
-      <div className="w-modal-actions">
-        <button className="w-button w-dark" disabled={busy}>
+      <div className={ui.actions}>
+        <button className={dark} disabled={busy}>
           {joining ? "Create account" : "Sign in"}
         </button>
         {shop ? (
-          <Link className="w-link" href="/register">
+          <Link className={link} href="/register">
             Register a new business
           </Link>
         ) : (
           <button
-            className="w-link"
+            className={link}
             type="button"
             onClick={() => {
               setJoining(!joining);
@@ -143,7 +173,7 @@ export default function SignInPanel({
         )}
         {discordEnabled && (
           <button
-            className="w-button w-outline"
+            className={outline}
             type="button"
             disabled={busy}
             onClick={() =>
@@ -156,7 +186,11 @@ export default function SignInPanel({
           </button>
         )}
       </div>
-      {status && <p role="alert">{status}</p>}
+      {status && (
+        <p className="text-alert mt-3" role="alert">
+          {status}
+        </p>
+      )}
     </form>
   );
 }

@@ -9,6 +9,9 @@ import type {
 } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
 import { allowedDealActions, dealLabels } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
+
+import * as ui from "~/app/_components/ui";
 
 export interface DealDecision {
   id: string;
@@ -56,10 +59,10 @@ export default function DealCard({
         ? deal.businessName
         : (deal.customer?.name ?? "The couple");
   return (
-    <article className="wm-request">
-      <span className="w-eyebrow w-green">{dealLabels[deal.status]}</span>
-      <h3>{deal.title}</h3>
-      <p>
+    <article className={ui.request}>
+      <span className={ui.eyebrow}>{dealLabels[deal.status]}</span>
+      <h3 className={ui.requestTitle}>{deal.title}</h3>
+      <p className={ui.requestText}>
         {actor === "couple"
           ? `${deal.businessName} · ${deal.contact}`
           : [deal.customer?.name, deal.customer?.email]
@@ -73,16 +76,28 @@ export default function DealCard({
           {deal.status === "accepted" ? "agreed total" : "latest proposal"}
         </strong>
       )}
-      <ol className="wm-deal-history" aria-label="Negotiation history">
+      <ol
+        className="my-[15px] border-l-2 border-[#d8e0cb] pl-4"
+        aria-label="Negotiation history"
+      >
         {deal.events.map((event) => (
-          <li key={event.id}>
-            <strong>
+          <li className="my-2.5" key={event.id}>
+            <strong className="font-medium">
               {who(event.actor)} {verbs[event.action]}
               {event.amount !== null &&
                 ["offer", "counter", "accept"].includes(event.action) &&
                 ` ${money(event.amount)}`}
             </strong>
-            {event.message && <p>{event.message}</p>}
+            {event.message && (
+              <p
+                className={cn(
+                  ui.requestText,
+                  "wrap-anywhere whitespace-pre-wrap",
+                )}
+              >
+                {event.message}
+              </p>
+            )}
           </li>
         ))}
       </ol>
@@ -94,12 +109,13 @@ export default function DealCard({
           }}
         >
           {propose && (
-            <div className="w-plan-fields">
-              <label>
+            <div className={ui.fields}>
+              <label className={ui.field}>
                 {propose === "offer"
                   ? "Your total price · TRY"
                   : "Suggest a different total · TRY"}
                 <input
+                  className={ui.input}
                   type="number"
                   required
                   min={1}
@@ -108,11 +124,12 @@ export default function DealCard({
                   onChange={(e) => setAmount(e.target.value)}
                 />
               </label>
-              <label>
+              <label className={ui.field}>
                 {propose === "offer"
                   ? "What is included, and your terms"
                   : "Message"}
                 <textarea
+                  className={ui.textarea}
                   maxLength={2000}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -120,10 +137,10 @@ export default function DealCard({
               </label>
             </div>
           )}
-          <div className="w-modal-actions">
+          <div className={ui.actions}>
             {allowed.includes("accept") && (
               <button
-                className="w-button w-dark"
+                className={ui.darkButton}
                 type="button"
                 disabled={busy}
                 onClick={() => decide("accept")}
@@ -133,7 +150,9 @@ export default function DealCard({
             )}
             {propose && (
               <button
-                className={`w-button ${allowed.includes("accept") ? "w-outline" : "w-dark"}`}
+                className={
+                  allowed.includes("accept") ? ui.outlineButton : ui.darkButton
+                }
                 disabled={busy}
               >
                 {propose === "counter"
@@ -145,7 +164,7 @@ export default function DealCard({
             )}
             {allowed.includes("decline") && (
               <button
-                className="w-button w-outline"
+                className={ui.outlineButton}
                 type="button"
                 disabled={busy}
                 onClick={() => decide("decline")}
@@ -155,7 +174,7 @@ export default function DealCard({
             )}
             {allowed.includes("cancel") && (
               <button
-                className="w-button w-outline"
+                className={ui.outlineButton}
                 type="button"
                 disabled={busy}
                 onClick={() => decide("cancel")}
@@ -167,7 +186,7 @@ export default function DealCard({
         </form>
       )}
       {deal.status === "accepted" && (
-        <p>
+        <p className={ui.requestText}>
           Both sides agreed to this total. Arrange the contract and payment
           directly; Wedtopia does not collect payments.
         </p>

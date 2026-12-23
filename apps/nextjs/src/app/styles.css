@@ -4,6 +4,29 @@
 
 @source "../../../../packages/ui/src/*.{ts,tsx}";
 
+@theme {
+  --font-plain: Arial, Helvetica, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+
+  --color-ink: #273e34;
+  --color-soft: #7b8075;
+  --color-label: #7c8771;
+  --color-moss: #748268;
+  --color-alert: #9a3b2e;
+  --color-forest: #2e4439;
+  --color-forest-light: #40594a;
+
+  --color-paper: #fcfaf6;
+  --color-cream: #fffdf8;
+  --color-panel: #f3f4ed;
+  --color-sage: #edf0e5;
+  --color-mist: #e9eddf;
+
+  --color-line: #e5e5db;
+  --color-frame: #dce2d1;
+  --color-leaf: #bcc3b2;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant light (&:where(.light, .light *));
 @custom-variant auto (&:where(.auto, .auto *));
@@ -25,5 +48,27 @@
   }
   body {
     letter-spacing: var(--tracking-normal);
+  }
+  button,
+  a,
+  select {
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: wait;
+    opacity: 0.5;
+  }
+  :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #aa7951;
+    outline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      scroll-behavior: auto !important;
+      transition: none !important;
+    }
   }
 }

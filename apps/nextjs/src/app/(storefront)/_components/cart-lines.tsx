@@ -9,7 +9,9 @@ import {
   needsAddress,
   serviceKind,
 } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { detailsPath } from "../_lib/sections";
 
 export default function CartLines({
@@ -22,18 +24,18 @@ export default function CartLines({
   const offers = items.filter((i) => serviceKind(i.category) === "deal").length;
   return (
     <>
-      <ul className="ws-lines">
+      <ul className={ui.lines}>
         {items.map((item) => {
           const kind = serviceKind(item.category);
           return (
-            <li key={item.key}>
-              <div>
-                <h2>
+            <li className={ui.line} key={item.key}>
+              <div className="min-w-0">
+                <h2 className={ui.title}>
                   <Link href={detailsPath({ ...item, id: item.listingId })}>
                     {item.title}
                   </Link>
                 </h2>
-                <p>
+                <p className={ui.lineText}>
                   {item.businessName} · {item.day} ·{" "}
                   {kind === "deal"
                     ? `${item.guests} guests`
@@ -44,14 +46,16 @@ export default function CartLines({
                         : `${item.quantity} × ${money(item.price)}`}
                 </p>
                 {needsAddress(item.category) && (
-                  <p>
+                  <p className={ui.lineText}>
                     {kind === "order" ? "Deliver by" : "Starts at"}{" "}
                     {item.deliveryTime}, {item.deliveryAddress}
                   </p>
                 )}
-                {item.note && <p className="ws-text">{item.note}</p>}
+                {item.note && (
+                  <p className={cn(ui.bodyText, "mt-1.5")}>{item.note}</p>
+                )}
               </div>
-              <div className="ws-line-end">
+              <div className="flex shrink-0 flex-col items-end gap-2.5">
                 <strong>
                   {kind === "deal"
                     ? "Price by offer"
@@ -59,7 +63,7 @@ export default function CartLines({
                 </strong>
                 {onRemove && (
                   <button
-                    className="w-link"
+                    className={cn(ui.textLink, "py-1.5")}
                     aria-label={`Remove ${item.title}`}
                     onClick={() => onRemove(item.key)}
                   >
@@ -71,7 +75,7 @@ export default function CartLines({
           );
         })}
       </ul>
-      <p className="ws-total">
+      <p className="mt-[22px] mb-2 text-[18px]">
         Total <strong>{money(cartTotal(items))}</strong>
       </p>
       {offers > 0 && (

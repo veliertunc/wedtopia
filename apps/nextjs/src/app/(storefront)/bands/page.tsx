@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { kindCategories } from "@acme/api/weddings/marketplace";
 
 import type { SearchParams } from "../_lib/gateway";
+import * as ui from "~/app/_components/ui";
 import ListingCard from "../_components/listing-card";
 import { readList, readQuery } from "../_lib/gateway";
 import { RegisterPrompt } from "../../weddings/account-links";
@@ -31,50 +32,57 @@ export default async function BandsPage({
     : "";
   return (
     <>
-      <h1>Bands and performers</h1>
+      <h1 className={ui.pageTitle}>Bands and performers</h1>
       <RegisterPrompt kind="performer" />
-      <form className="wm-search">
-        <label>
+      <form className={ui.search}>
+        <label className={ui.searchField}>
           Wedding date
           <input
+            className={ui.searchInput}
             type="date"
             name="ceremonyDate"
             min={new Date().toISOString().slice(0, 10)}
             defaultValue={ceremonyDate}
           />
         </label>
-        <label>
+        <label className={ui.searchField}>
           City
           <input
+            className={ui.searchInput}
             name="city"
             maxLength={100}
             placeholder="All cities"
             defaultValue={query("city")}
           />
         </label>
-        <label>
+        <label className={ui.searchField}>
           Type
-          <select name="category" defaultValue={category} key={category}>
+          <select
+            className={ui.searchInput}
+            name="category"
+            defaultValue={category}
+            key={category}
+          >
             <option value="">All performers</option>
             {kindCategories.performer.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
         </label>
-        <button className="w-button w-dark">Search</button>
+        <button className={ui.darkButton}>Search</button>
       </form>
       {error && (
-        <p className="wm-status" role="alert">
+        <p className={ui.status} role="alert">
           {error}
         </p>
       )}
       {data && !data.listings.length && (
-        <div className="w-empty">
-          <h2>No performers match yet.</h2>
-          <p>Try another city, date or type.</p>
+        <div className={ui.empty}>
+          <h2 className={ui.title}>No performers match yet.</h2>
+          <p className="m-[15px]">Try another city, date or type.</p>
         </div>
       )}
-      <div className="wm-grid">
+      <div className={ui.grid}>
         {data?.listings.map((act) => (
           <ListingCard
             key={act.id}

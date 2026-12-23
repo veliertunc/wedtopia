@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import * as ui from "~/app/_components/ui";
 import { useCart } from "../_lib/cart-store";
 import { AccountLinks } from "../../weddings/account-links";
 
@@ -18,18 +19,27 @@ export default function StoreHeader() {
   const current = (href: string) =>
     pathname.startsWith(href) ? "page" : undefined;
   return (
-    <header className="w-header">
-      <Link className="w-logo" href="/weddings">
+    <header className={ui.header}>
+      <Link className={ui.logo} href="/weddings">
         wedtopia.
       </Link>
-      <nav className="ws-nav" aria-label="Main navigation">
+      <nav className={ui.nav} aria-label="Main navigation">
         {links.map(([href, label]) => (
-          <Link key={href} href={href} aria-current={current(href)}>
+          <Link
+            className={ui.navLink}
+            key={href}
+            href={href}
+            aria-current={current(href)}
+          >
             {label}
           </Link>
         ))}
-        <Link href="/cart" aria-current={current("/cart")}>
-          Cart <span className="w-count">{cart.length}</span>
+        <Link
+          className={ui.navLink}
+          href="/cart"
+          aria-current={current("/cart")}
+        >
+          Cart <span className={ui.count}>{cart.length}</span>
         </Link>
       </nav>
       <AccountLinks />

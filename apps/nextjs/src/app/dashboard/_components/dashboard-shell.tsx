@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { awaitingShop } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { authClient } from "~/auth/client";
 import { businessWords, capital } from "../_lib/business";
 import { ShopProvider, useShopState } from "../_lib/shop-data";
+import { AccountLinks } from "../../weddings/account-links";
 import SignInPanel from "../../weddings/sign-in-panel";
 
 const links = [
@@ -28,14 +31,15 @@ function Header({
 }) {
   const pathname = usePathname();
   return (
-    <header className="w-header">
-      <Link className="w-logo" href="/weddings">
+    <header className={ui.header}>
+      <Link className={ui.logo} href="/weddings">
         wedtopia.
       </Link>
       {waiting !== undefined && (
-        <nav className="ws-nav" aria-label="Dashboard">
+        <nav className={ui.nav} aria-label="Dashboard">
           {links.map(([href, label]) => (
             <Link
+              className={ui.navLink}
               key={href}
               href={href}
               onClick={onNavigate}
@@ -53,13 +57,14 @@ function Header({
               {href === "/dashboard/orders" && waiting > 0 && (
                 <>
                   {" "}
-                  <span className="w-count">{waiting}</span>
+                  <span className={ui.count}>{waiting}</span>
                 </>
               )}
             </Link>
           ))}
         </nav>
       )}
+      <AccountLinks />
     </header>
   );
 }
@@ -84,15 +89,15 @@ function Loaded({
             : undefined
         }
       />
-      <main className="wm-content">
+      <main className={ui.main}>
         {status && (
-          <p className="wm-status" role="status">
+          <p className={ui.status} role="status">
             {status}
           </p>
         )}
         {!data ? (
           status ? (
-            <button className="w-button w-dark" onClick={() => void reload()}>
+            <button className={ui.darkButton} onClick={() => void reload()}>
               Try again
             </button>
           ) : (
@@ -101,14 +106,14 @@ function Loaded({
         ) : data.shops.length ? (
           children
         ) : (
-          <div className="w-empty">
-            <h1>This account has no business yet.</h1>
-            <p>
+          <div className={ui.empty}>
+            <h1 className={ui.pageTitle}>This account has no business yet.</h1>
+            <p className="m-[15px]">
               Businesses and couples use separate accounts. Register your
               business, or sign out and use your business account.
             </p>
-            <div className="w-modal-actions ws-center">
-              <Link className="w-button w-dark" href="/register">
+            <div className={cn(ui.actions, "justify-center")}>
+              <Link className={ui.darkButton} href="/register">
                 Register a business
               </Link>
             </div>
@@ -132,10 +137,11 @@ export default function DashboardShell({
       discordEnabled={discordEnabled}
       callbackURL="/dashboard"
       shop
+      className="mt-[60px] border-b-0"
     />
   );
   return (
-    <div className="wedtopia wm-page ws-page wd-page">
+    <div className={cn(ui.page, "[&_button:disabled]:cursor-default")}>
       {session ? (
         // Another account starts from nothing, never from the last one's data.
         <ShopProvider key={session.user.id}>
@@ -144,8 +150,8 @@ export default function DashboardShell({
       ) : (
         <>
           <Header />
-          <main className="wm-content">
-            <h1>Business dashboard</h1>
+          <main className={ui.main}>
+            <h1 className={ui.pageTitle}>Business dashboard</h1>
             {isPending ? <p>Loading…</p> : account}
           </main>
         </>

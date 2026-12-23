@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import type { BookableProps } from "../_lib/bookable";
 import type { BookableKind } from "../_lib/sections";
+import * as ui from "~/app/_components/ui";
 import { readBookable } from "../_lib/bookable";
 import { readQuery } from "../_lib/gateway";
 import { sections } from "../_lib/sections";
@@ -16,10 +17,13 @@ export default async function BookableForm({
   const query = await readQuery(props.searchParams);
   return (
     <>
-      <Link className="w-link" href={`${sections[kind].path}/${listing.id}`}>
+      <Link
+        className={ui.textLink}
+        href={`${sections[kind].path}/${listing.id}`}
+      >
         ← {listing.title}
       </Link>
-      <h1>Book {listing.title}</h1>
+      <h1 className={ui.pageTitle}>Book {listing.title}</h1>
       <AddToCartForm
         listing={listing}
         ceremonyDate={query("ceremonyDate")}

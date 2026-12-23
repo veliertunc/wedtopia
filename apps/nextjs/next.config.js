@@ -18,10 +18,6 @@ const config = {
       }
     : {}),
 
-  async redirects() {
-    return [{ source: "/", destination: "/weddings", permanent: false }];
-  },
-
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: [
     "@acme/api",

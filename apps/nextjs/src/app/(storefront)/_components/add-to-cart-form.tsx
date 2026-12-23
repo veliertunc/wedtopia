@@ -10,7 +10,9 @@ import {
   needsAddress,
   serviceKind,
 } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { addToCart } from "../_lib/cart-store";
 import { useSavedPlan } from "../_lib/saved-plan";
 
@@ -73,7 +75,7 @@ export default function AddToCartForm({
   const count = needsGuests || performs ? 1 : Number(quantity) || 0;
   return (
     <form
-      className="ws-form"
+      className={ui.formCard}
       onSubmit={(event) => {
         event.preventDefault();
         try {
@@ -102,10 +104,11 @@ export default function AddToCartForm({
         }
       }}
     >
-      <div className="w-plan-fields">
-        <label>
+      <div className={ui.fields}>
+        <label className={ui.field}>
           {isPlace ? "Ceremony date" : "Wedding date"}
           <input
+            className={ui.input}
             type="date"
             required
             min={today()}
@@ -114,9 +117,10 @@ export default function AddToCartForm({
           />
         </label>
         {needsGuests ? (
-          <label>
+          <label className={ui.field}>
             Guests, up to {listing.capacity}
             <input
+              className={ui.input}
               type="number"
               required
               min={1}
@@ -126,9 +130,10 @@ export default function AddToCartForm({
             />
           </label>
         ) : performs ? null : (
-          <label>
+          <label className={ui.field}>
             Quantity
             <input
+              className={ui.input}
               type="number"
               required
               min={1}
@@ -140,9 +145,10 @@ export default function AddToCartForm({
         )}
         {hasAddress && (
           <>
-            <label>
+            <label className={ui.field}>
               {performs ? "Where to perform" : "Delivery address"}
               <input
+                className={ui.input}
                 required
                 minLength={5}
                 maxLength={300}
@@ -151,9 +157,10 @@ export default function AddToCartForm({
                 onChange={(e) => setDeliveryAddress(e.target.value)}
               />
             </label>
-            <label>
+            <label className={ui.field}>
               {performs ? "Start time" : "Deliver by"}
               <input
+                className={ui.input}
                 type="time"
                 required
                 value={deliveryTime}
@@ -162,9 +169,10 @@ export default function AddToCartForm({
             </label>
           </>
         )}
-        <label className="ws-wide">
+        <label className={cn(ui.field, "col-span-full")}>
           {kind === "deal" ? "What would you like?" : "Note for the supplier"}
           <textarea
+            className={ui.textarea}
             required={kind === "deal"}
             minLength={kind === "deal" ? 10 : undefined}
             maxLength={900}
@@ -180,7 +188,7 @@ export default function AddToCartForm({
           />
         </label>
       </div>
-      <p aria-live="polite">
+      <p className="my-4" aria-live="polite">
         {!day
           ? "Choose a date to check availability."
           : units === undefined
@@ -189,7 +197,7 @@ export default function AddToCartForm({
               ? "Availability could not be checked. It is checked again at checkout."
               : `${availabilityText(listing.category, units)}.`}
       </p>
-      <p>
+      <p className="my-4">
         {kind === "deal" ? (
           <>
             Guide price{" "}
@@ -202,10 +210,14 @@ export default function AddToCartForm({
           </>
         )}
       </p>
-      <button className="w-button w-dark" disabled={units === 0}>
+      <button className={ui.darkButton} disabled={units === 0}>
         Add to cart
       </button>
-      {status && <p role="alert">{status}</p>}
+      {status && (
+        <p className="text-alert" role="alert">
+          {status}
+        </p>
+      )}
     </form>
   );
 }

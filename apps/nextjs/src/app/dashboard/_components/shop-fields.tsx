@@ -1,5 +1,7 @@
 import type { BusinessKind, Shop } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { businessWords } from "../_lib/business";
 
 export type ShopProfile = Pick<
@@ -18,10 +20,11 @@ export default function ShopFields({
 }) {
   const words = businessWords[kind];
   return (
-    <div className="w-plan-fields">
-      <label>
+    <div className={ui.fields}>
+      <label className={ui.field}>
         {words.name}
         <input
+          className={ui.input}
           required
           minLength={2}
           maxLength={120}
@@ -30,9 +33,10 @@ export default function ShopFields({
           onChange={(e) => onChange({ ...value, name: e.target.value })}
         />
       </label>
-      <label>
+      <label className={ui.field}>
         City
         <input
+          className={ui.input}
           required
           minLength={2}
           maxLength={100}
@@ -40,9 +44,10 @@ export default function ShopFields({
           onChange={(e) => onChange({ ...value, city: e.target.value })}
         />
       </label>
-      <label className="ws-wide">
+      <label className={cn(ui.field, "col-span-full")}>
         Public contact
         <input
+          className={ui.input}
           required
           minLength={3}
           maxLength={200}
@@ -51,9 +56,10 @@ export default function ShopFields({
           onChange={(e) => onChange({ ...value, contact: e.target.value })}
         />
       </label>
-      <label className="ws-wide">
+      <label className={cn(ui.field, "col-span-full")}>
         About
         <textarea
+          className={ui.textarea}
           required
           minLength={20}
           maxLength={2000}

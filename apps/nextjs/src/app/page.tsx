@@ -1,41 +1,28 @@
-import { Suspense } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-import { HydrateClient, prefetch, trpc } from "~/trpc/server";
-import { AuthShowcase } from "./_components/auth-showcase";
-import {
-  CreatePostForm,
-  PostCardSkeleton,
-  PostList,
-} from "./_components/posts";
+import type { ShopDashboard } from "@acme/api/weddings/marketplace";
 
-export default function HomePage() {
-  prefetch(trpc.post.all.queryOptions());
-
-  return (
-    <HydrateClient>
-      <main className="container h-screen py-16">
-        <div className="flex flex-col items-center justify-center gap-4">
-          <h1 className="text-5xl font-extrabold tracking-tight sm:text-[5rem]">
-            Create <span className="text-primary">T3</span> Turbo
-          </h1>
-          <AuthShowcase />
-
-          <CreatePostForm />
-          <div className="w-full max-w-2xl overflow-y-scroll">
-            <Suspense
-              fallback={
-                <div className="flex w-full flex-col gap-4">
-                  <PostCardSkeleton />
-                  <PostCardSkeleton />
-                  <PostCardSkeleton />
-                </div>
-              }
-            >
-              <PostList />
-            </Suspense>
-          </div>
-        </div>
-      </main>
-    </HydrateClient>
-  );
+/** Whether the visitor is signed in with an account that owns a business. */
+async function ownsBusiness() {
+  const cookie = (await headers()).get("cookie");
+  if (!cookie?.includes("session_token")) return false;
+  // eslint-disable-next-line no-restricted-properties
+  const base = process.env.WEDDINGS_GATEWAY_URL ?? "http://localhost:3001";
+  try {
+    const response = await fetch(new URL("/api/weddings/supplier", base), {
+      headers: { cookie },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    return ((await response.json()) as ShopDashboard).shops.length > 0;
+  } catch {
+    // The home page also works while the gateway is offline.
+    return false;
+  }
+}
+/** Businesses start at their dashboard, couples and visitors at the home page. */
+export default async function RootPage() {
+  redirect((await ownsBusiness()) ? "/dashboard" : "/weddings");
 }

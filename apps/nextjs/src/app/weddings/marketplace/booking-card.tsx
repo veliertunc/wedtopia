@@ -2,6 +2,8 @@ import type { LiveBooking } from "@acme/api/weddings/marketplace";
 import { money } from "@acme/api/weddings/domain";
 import { bookingLabels } from "@acme/api/weddings/marketplace";
 
+import * as ui from "~/app/_components/ui";
+
 export default function BookingCard({
   booking,
   actor,
@@ -15,15 +17,15 @@ export default function BookingCard({
 }) {
   const supplier = actor === "supplier";
   return (
-    <article className="wm-request">
+    <article className={ui.request}>
       <div>
-        <span className="w-eyebrow w-green">
+        <span className={ui.eyebrow}>
           {supplier && booking.status === "pending"
             ? "Awaiting your answer"
             : bookingLabels[booking.status]}
         </span>
-        <h3>{booking.title}</h3>
-        <p>
+        <h3 className={ui.requestTitle}>{booking.title}</h3>
+        <p className={ui.requestText}>
           {supplier
             ? [booking.customer?.name, booking.customer?.email]
                 .filter(Boolean)
@@ -32,27 +34,33 @@ export default function BookingCard({
           · {booking.day} · {booking.quantity} booked
         </p>
         {booking.deliveryAddress && (
-          <p>
+          <p className={ui.requestText}>
             {booking.deliveryTime} at {booking.deliveryAddress}
           </p>
         )}
         <strong>{money(booking.total)}</strong>
-        <small>Request {booking.id.slice(0, 8)} · no online payment</small>
-        {booking.note && <p className="wm-note">{booking.note}</p>}
+        <small className="mt-2 block text-[12px] text-[#8a947e]">
+          Request {booking.id.slice(0, 8)} · no online payment
+        </small>
+        {booking.note && (
+          <p className="text-soft rounded-[4px] bg-[#f2f4ea] p-3 leading-[1.8] wrap-anywhere whitespace-pre-wrap">
+            {booking.note}
+          </p>
+        )}
       </div>
       {booking.status === "pending" && (
-        <div className="w-modal-actions">
+        <div className={ui.actions}>
           {supplier ? (
             <>
               <button
-                className="w-button w-dark"
+                className={ui.darkButton}
                 disabled={busy}
                 onClick={() => onDecide("confirmed")}
               >
                 Confirm
               </button>
               <button
-                className="w-button w-outline"
+                className={ui.outlineButton}
                 disabled={busy}
                 onClick={() => onDecide("declined")}
               >
@@ -61,7 +69,7 @@ export default function BookingCard({
             </>
           ) : (
             <button
-              className="w-button w-outline"
+              className={ui.outlineButton}
               disabled={busy}
               onClick={() => onDecide("cancelled")}
             >
@@ -71,7 +79,7 @@ export default function BookingCard({
         </div>
       )}
       {booking.status === "confirmed" && (
-        <p>
+        <p className={ui.requestText}>
           Confirmed for this date. Arrange handover, payment and cancellation
           terms directly before proceeding.
         </p>

@@ -9,6 +9,7 @@
 **/dist
 .git
 .env
+.seed-data
 .env.*
 artifacts
 tests

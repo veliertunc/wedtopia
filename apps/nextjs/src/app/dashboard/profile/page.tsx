@@ -5,8 +5,10 @@ import Link from "next/link";
 
 import type { Shop } from "@acme/api/weddings/marketplace";
 import { businessKinds } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
 import type { ShopProfile } from "../_components/shop-fields";
+import * as ui from "~/app/_components/ui";
 import ShopFields from "../_components/shop-fields";
 import { businessWords } from "../_lib/business";
 import { useShop } from "../_lib/shop-data";
@@ -22,7 +24,7 @@ function ProfileForm({ shop, visible }: { shop: Shop; visible: boolean }) {
   const [kind, setKind] = useState(shop.kind);
   return (
     <form
-      className="ws-form"
+      className={ui.formCard}
       onSubmit={(event) => {
         event.preventDefault();
         void save(
@@ -32,10 +34,11 @@ function ProfileForm({ shop, visible }: { shop: Shop; visible: boolean }) {
         );
       }}
     >
-      <div className="w-plan-fields">
-        <label className="ws-wide">
+      <div className={ui.fields}>
+        <label className={cn(ui.field, "col-span-full")}>
           What you mainly offer
           <select
+            className={ui.input}
             value={kind}
             onChange={(e) => setKind(e.target.value as Shop["kind"])}
           >
@@ -48,12 +51,12 @@ function ProfileForm({ shop, visible }: { shop: Shop; visible: boolean }) {
         </label>
       </div>
       <ShopFields kind={kind} value={profile} onChange={setProfile} />
-      <div className="w-modal-actions">
-        <button className="w-button w-dark" disabled={busy}>
+      <div className={ui.actions}>
+        <button className={ui.darkButton} disabled={busy}>
           Save
         </button>
         {visible && (
-          <Link className="w-link" href={`/shops/${shop.id}`}>
+          <Link className={ui.textLink} href={`/shops/${shop.id}`}>
             See my public page
           </Link>
         )}
@@ -65,7 +68,7 @@ export default function ProfilePage() {
   const { data, words } = useShop();
   return (
     <>
-      <h1>Details</h1>
+      <h1 className={ui.pageTitle}>Details</h1>
       <p>
         Couples see these on your page. A new name or contact also appears on
         all your {words.items}; past orders keep the old ones.

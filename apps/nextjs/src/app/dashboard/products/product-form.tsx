@@ -14,8 +14,10 @@ import {
   serviceKind,
   stockUnit,
 } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
 import type { Photo } from "../_lib/photos";
+import * as ui from "~/app/_components/ui";
 import { businessWords, capital } from "../_lib/business";
 import { savePhotos } from "../_lib/photos";
 import { useShop } from "../_lib/shop-data";
@@ -42,9 +44,9 @@ export default function ProductForm({
   const latest = data.listings[0];
   if (sourceId && !source)
     return (
-      <div className="w-empty">
-        <h1>We could not find that {words.item}.</h1>
-        <Link className="w-button w-dark" href="/dashboard/products">
+      <div className={ui.empty}>
+        <h1 className={ui.pageTitle}>We could not find that {words.item}.</h1>
+        <Link className={ui.darkButton} href="/dashboard/products">
           All {words.items}
         </Link>
       </div>
@@ -157,25 +159,26 @@ function Fields({
   }
   return (
     <>
-      <Link className="w-link" href="/dashboard/products">
+      <Link className={ui.textLink} href="/dashboard/products">
         ← All {words.items}
       </Link>
-      <h1>
+      <h1 className={ui.pageTitle}>
         {editing ? "Edit" : "Add"} {words.item === "act" ? "an" : "a"}{" "}
         {words.item}
       </h1>
       <form
-        className="ws-form"
+        className={ui.formCard}
         onSubmit={(event) => {
           event.preventDefault();
           const button = (event.nativeEvent as SubmitEvent).submitter;
           void submit(button?.getAttribute("value") ?? "publish");
         }}
       >
-        <div className="w-plan-fields">
-          <label>
+        <div className={ui.fields}>
+          <label className={ui.field}>
             Category
             <select
+              className={ui.input}
               disabled={!!editing}
               value={values.category}
               onChange={set("category")}
@@ -193,9 +196,10 @@ function Fields({
                 ))}
             </select>
           </label>
-          <label>
+          <label className={ui.field}>
             Name
             <input
+              className={ui.input}
               name="title"
               required
               minLength={3}
@@ -204,9 +208,10 @@ function Fields({
               onChange={set("title")}
             />
           </label>
-          <label>
+          <label className={ui.field}>
             Price in TRY, {priceUnit(values.category)}
             <input
+              className={ui.input}
               type="number"
               required
               min={1}
@@ -215,11 +220,12 @@ function Fields({
               onChange={set("price")}
             />
           </label>
-          <label>
+          <label className={ui.field}>
             {serviceKind(values.category) === "rental"
               ? "Units you can rent out per day"
               : `How many ${stockUnit(values.category)}`}
             <input
+              className={ui.input}
               type="number"
               required
               min={1}
@@ -229,9 +235,10 @@ function Fields({
             />
           </label>
           {guests && (
-            <label>
+            <label className={ui.field}>
               Most guests you can host or serve
               <input
+                className={ui.input}
                 type="number"
                 required
                 min={1}
@@ -241,9 +248,10 @@ function Fields({
               />
             </label>
           )}
-          <label>
+          <label className={ui.field}>
             City
             <input
+              className={ui.input}
               required
               minLength={2}
               maxLength={100}
@@ -251,9 +259,10 @@ function Fields({
               onChange={set("city")}
             />
           </label>
-          <label className="ws-wide">
+          <label className={cn(ui.field, "col-span-full")}>
             Description, at least 20 characters
             <textarea
+              className={ui.textarea}
               required
               minLength={20}
               maxLength={2000}
@@ -269,14 +278,14 @@ function Fields({
           reading={reading}
           onReading={setReading}
         />
-        <p>
+        <p className="my-4">
           {howItWorks[serviceKind(values.category)]}
           {editing &&
             " Changes apply to new requests; past ones keep their price. The category cannot be changed."}
         </p>
-        <div className="w-modal-actions">
+        <div className={ui.actions}>
           <button
-            className="w-button w-dark"
+            className={ui.darkButton}
             value="publish"
             disabled={busy || reading}
           >
@@ -285,14 +294,14 @@ function Fields({
           {!editing && (
             <>
               <button
-                className="w-button w-outline"
+                className={ui.outlineButton}
                 value="another"
                 disabled={busy || reading}
               >
                 Publish and add another
               </button>
               <button
-                className="w-button w-outline"
+                className={ui.outlineButton}
                 value="hidden"
                 disabled={busy || reading}
               >

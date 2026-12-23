@@ -5,7 +5,9 @@ import Link from "next/link";
 
 import { money } from "@acme/api/weddings/domain";
 import { photoUrl, priceUnit } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { capital } from "../_lib/business";
 import { useShop } from "../_lib/shop-data";
 
@@ -34,32 +36,36 @@ export default function ProductsPage() {
   };
   return (
     <>
-      <h1>{capital(words.items)}</h1>
-      <div className="w-modal-actions">
-        <Link className="w-button w-dark" href="/dashboard/products/new">
+      <h1 className={ui.pageTitle}>{capital(words.items)}</h1>
+      <div className={ui.actions}>
+        <Link className={ui.darkButton} href="/dashboard/products/new">
           Add {words.item === "act" ? "an" : "a"} {words.item}
         </Link>
       </div>
       {!data.listings.length ? (
-        <div className="w-empty">
-          <h2>No {words.items} yet.</h2>
-          <p>Add your first one so couples can find and book you.</p>
+        <div className={ui.empty}>
+          <h2 className={ui.title}>No {words.items} yet.</h2>
+          <p className="m-[15px]">
+            Add your first one so couples can find and book you.
+          </p>
         </div>
       ) : (
         <>
-          <div className="wm-search ws-two">
-            <label>
+          <div className={ui.shortSearch}>
+            <label className={ui.searchField}>
               Search
               <input
+                className={ui.searchInput}
                 type="search"
                 placeholder="Name or category"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
-            <label>
+            <label className={ui.searchField}>
               Show
               <select
+                className={ui.searchInput}
                 value={view}
                 onChange={(e) =>
                   setView(e.target.value as (typeof views)[number])
@@ -71,9 +77,10 @@ export default function ProductsPage() {
               </select>
             </label>
           </div>
-          <div className="wd-bulk">
-            <label>
+          <div className="border-line flex flex-wrap items-center gap-x-[25px] gap-y-2 border-b pb-3">
+            <label className="flex min-w-[130px] items-center gap-[15px]">
               <input
+                className="accent-forest size-[18px] shrink-0"
                 type="checkbox"
                 checked={
                   products.length > 0 && ticked.length === products.length
@@ -87,7 +94,7 @@ export default function ProductsPage() {
             {[true, false].map((publish) => (
               <button
                 key={String(publish)}
-                className="w-link"
+                className={ui.textLink}
                 disabled={busy || !ticked.length || ticked.length > 100}
                 onClick={() =>
                   void setPublished(
@@ -101,10 +108,14 @@ export default function ProductsPage() {
             ))}
           </div>
           {!products.length && <p>No {words.items} match.</p>}
-          <ul className="wd-products">
+          <ul>
             {products.map((product) => (
-              <li key={product.id}>
+              <li
+                className="border-line flex items-center gap-[15px] border-b py-[18px] max-[900px]:flex-wrap"
+                key={product.id}
+              >
                 <input
+                  className="accent-forest size-[18px] shrink-0"
                   type="checkbox"
                   aria-label={`Select ${product.title}`}
                   checked={selected.includes(product.id)}
@@ -119,40 +130,42 @@ export default function ProductsPage() {
                 {product.photos[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element -- already resized when uploaded
                   <img
-                    className="wd-thumb"
+                    className="h-[63px] w-[84px] shrink-0 rounded-[6px] object-cover"
                     src={photoUrl(product.photos[0])}
                     alt=""
                     loading="lazy"
                   />
                 ) : (
                   <Link
-                    className="wd-thumb"
+                    className="border-leaf text-soft flex h-[63px] w-[84px] shrink-0 items-center justify-center rounded-[6px] border border-dashed text-[12px]"
                     href={`/dashboard/products/${product.id}`}
                     aria-label={`Add photos to ${product.title}`}
                   >
                     Add photo
                   </Link>
                 )}
-                <div className="wd-product">
-                  <h2>
+                <div className="min-w-0 flex-1 max-[900px]:basis-[calc(100%-140px)]">
+                  <h2
+                    className={cn(ui.title, "text-[20px]/[1.25] wrap-anywhere")}
+                  >
                     <Link href={`/dashboard/products/${product.id}`}>
                       {product.title}
                     </Link>
                   </h2>
-                  <p>
+                  <p className="text-soft mt-[5px]">
                     {product.category} · {money(product.price)}{" "}
                     {priceUnit(product.category)} · {product.stock} available
                     per day
                   </p>
                 </div>
                 <span
-                  className={`wd-badge ${product.published ? "" : "wd-off"}`}
+                  className={`rounded-[4px] px-2.5 py-1 text-[12px] max-[900px]:ml-[33px] ${product.published ? "bg-[#e1e9d5] text-[#3c5230]" : "bg-[#eeece4] text-[#6b675a]"}`}
                 >
                   {product.published ? "Published" : "Hidden"}
                 </span>
-                <div className="wd-actions">
+                <div className="flex gap-[18px]">
                   <button
-                    className="w-link"
+                    className={ui.textLink}
                     disabled={busy}
                     aria-label={`${product.published ? "Hide" : "Publish"} ${product.title}`}
                     onClick={() =>
@@ -162,14 +175,14 @@ export default function ProductsPage() {
                     {product.published ? "Hide" : "Publish"}
                   </button>
                   <Link
-                    className="w-link"
+                    className={ui.textLink}
                     aria-label={`Duplicate ${product.title}`}
                     href={`/dashboard/products/new?copy=${product.id}`}
                   >
                     Duplicate
                   </Link>
                   <button
-                    className="w-link"
+                    className={ui.textLink}
                     disabled={busy}
                     aria-label={
                       deleting === product.id

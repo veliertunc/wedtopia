@@ -7,16 +7,15 @@ import type { LiveBooking, LiveDeal } from "@acme/api/weddings/marketplace";
 import type { DatabaseReadiness } from "@acme/api/weddings/readiness";
 import { money, readWeddingPlan } from "@acme/api/weddings/domain";
 import { committedTotal } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
+import * as ui from "~/app/_components/ui";
 import { authClient } from "~/auth/client";
 import { AccountLinks } from "../account-links";
 import { api } from "../api";
 import SignInPanel from "../sign-in-panel";
 import BookingCard from "./booking-card";
 import DealCard from "./deal-card";
-
-import "../weddings.css";
-import "./marketplace.css";
 
 export default function MarketplaceApp({
   discordEnabled,
@@ -105,41 +104,52 @@ export default function MarketplaceApp({
     }
   }
   return (
-    <main className="wedtopia wm-page">
-      <header className="w-header">
-        <a className="w-logo" href="/weddings">
+    <main className={ui.site}>
+      <header className={ui.header}>
+        <a className={ui.logo} href="/weddings">
           wedtopia.
         </a>
-        <nav aria-label="Main navigation">
-          <Link href="/places">Places</Link>
-          <Link href="/bands">Bands</Link>
-          <Link href="/shops">Shops</Link>
-          <Link href="/cart">Cart</Link>
-          <a href="/weddings">Your wedding</a>
+        <nav className={ui.nav} aria-label="Main navigation">
+          <Link className={ui.navLink} href="/places">
+            Places
+          </Link>
+          <Link className={ui.navLink} href="/bands">
+            Bands
+          </Link>
+          <Link className={ui.navLink} href="/shops">
+            Shops
+          </Link>
+          <Link className={ui.navLink} href="/cart">
+            Cart
+          </Link>
+          <a className={ui.navLink} href="/weddings">
+            Your wedding
+          </a>
         </nav>
         <AccountLinks />
       </header>
-      <section className="wm-intro">
-        <span className="w-eyebrow w-green">THE PEOPLE BEHIND YOUR DAY</span>
-        <h1>
+      <section className="bg-sage border-y border-[#e0e5d7] px-[max(5%,calc((100%-1140px)/2))] py-[55px] max-[900px]:px-[6%] max-[900px]:py-10 max-[550px]:px-[25px] max-[550px]:py-[35px]">
+        <span className={ui.eyebrow}>THE PEOPLE BEHIND YOUR DAY</span>
+        <h1 className="font-display my-5 text-[56px]/[1.1] tracking-[-1.5px] max-[550px]:text-[43px]">
           Beautiful details.
           <br />
           <em>Real connections.</em>
         </h1>
-        <p>
+        <p className="max-w-[580px] leading-[1.9] text-[#6f7e61]">
           Rent your place, book a band, order bouquets and flowers, and agree a
           menu with cooking and pastry firms, all from the people who make it
           happen.
         </p>
-        <small>
+        <small className="mt-5 block text-[12px] text-[#86917b]">
           Supplier-entered listings are not independently verified. Confirm all
           service and payment terms directly.
         </small>
       </section>
-      <div className="wm-content">
+      <div className={ui.main}>
         <SignInPanel
           discordEnabled={discordEnabled}
           callbackURL="/weddings/marketplace"
+          className="mt-0 border-t-0"
           onChange={() => {
             setBookings([]);
             setDeals([]);
@@ -147,34 +157,36 @@ export default function MarketplaceApp({
           }}
         />
         {service && !service.ready && (
-          <aside className="wm-status" role="status">
+          <aside className={ui.status} role="status">
             <p>{service.message}</p>
-            <div className="w-modal-actions">
+            <div className={ui.actions}>
               <button
-                className="w-button w-outline"
+                className={ui.outlineButton}
                 onClick={() => void checkService()}
               >
                 Try live service again
               </button>
-              <a className="w-link" href="/weddings">
+              <a className={ui.textLink} href="/weddings">
                 Continue with inspiration →
               </a>
             </div>
           </aside>
         )}
         {status && (
-          <p className="wm-status" role="status">
+          <p className={ui.status} role="status">
             {status}
           </p>
         )}
         <section>
-          <h2>Your day, taking shape.</h2>
-          <p>
+          <h2 className="font-display my-3.5 text-[38px]/[1.15] tracking-[-0.9px]">
+            Your day, taking shape.
+          </h2>
+          <p className="text-soft leading-[1.9]">
             Pending requests do not hold stock. Confirmed bookings and agreed
             deals cannot be cancelled here. Once a booking or deal is agreed,
             the supplier can see your email address.
           </p>
-          <div className="wm-summary">
+          <div className="bg-sage my-5 flex flex-wrap gap-x-[35px] gap-y-2 rounded-[7px] px-[25px] py-5">
             <span>
               Committed{" "}
               <strong>{money(committedTotal(bookings, deals))}</strong>
@@ -189,14 +201,16 @@ export default function MarketplaceApp({
             )}
           </div>
           <button
-            className="w-button w-outline"
+            className={ui.outlineButton}
             disabled={busy}
             onClick={() => void account()}
           >
             Refresh my requests
           </button>
-          <h3>Catering &amp; pastry deals</h3>
-          {!deals.length && <p>No negotiations yet.</p>}
+          <h3 className={ui.subtitle}>Catering &amp; pastry deals</h3>
+          {!deals.length && (
+            <p className="text-soft leading-[1.9]">No negotiations yet.</p>
+          )}
           {deals.map((deal) => (
             <DealCard
               // A new revision means new terms, so start with an empty reply form.
@@ -207,8 +221,10 @@ export default function MarketplaceApp({
               onDecide={(decision) => void mutate("deal-decision", decision)}
             />
           ))}
-          <h3>Rentals &amp; flower orders</h3>
-          {!bookings.length && <p>No requests yet.</p>}
+          <h3 className={ui.subtitle}>Rentals &amp; flower orders</h3>
+          {!bookings.length && (
+            <p className="text-soft leading-[1.9]">No requests yet.</p>
+          )}
           {bookings.map((booking) => (
             <BookingCard
               key={booking.id}
@@ -225,13 +241,23 @@ export default function MarketplaceApp({
           ))}
         </section>
       </div>
-      <footer className="w-footer">
-        <a className="w-logo" href="/weddings">
+      <footer className={cn(ui.footer, "mx-auto my-0")}>
+        <a
+          className={cn(ui.logo, "text-[28px] max-[760px]:text-[28px]")}
+          href="/weddings"
+        >
           wedtopia.
         </a>
-        <p>
-          Own a business? <Link href="/register">Register it</Link> or{" "}
-          <Link href="/dashboard">open your dashboard</Link>.
+        <p className={ui.footerText}>
+          Own a business?{" "}
+          <Link className="underline" href="/register">
+            Register it
+          </Link>{" "}
+          or{" "}
+          <Link className="underline" href="/dashboard">
+            open your dashboard
+          </Link>
+          .
         </p>
       </footer>
     </main>

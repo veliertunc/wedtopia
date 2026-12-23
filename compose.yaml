@@ -103,8 +103,9 @@ services:
       SEED_ORIGIN: ${WEB_URL:-http://localhost:3000}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
     volumes:
-      - ./scripts/seed-demo.mjs:/seed-demo.mjs:ro
-    command: ["node", "/seed-demo.mjs"]
+      # The whole folder, so the script can save the logins to .seed-data.
+      - .:/workspace
+    command: ["node", "/workspace/scripts/seed-demo.mjs"]
     depends_on:
       web:
         condition: service_healthy

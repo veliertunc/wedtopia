@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { kindCategories } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
 import type { SearchParams } from "../_lib/gateway";
+import * as ui from "~/app/_components/ui";
 import CategoryArt from "../_components/category-art";
 import { readList, readQuery } from "../_lib/gateway";
 import { RegisterPrompt } from "../../weddings/account-links";
@@ -27,61 +29,69 @@ export default async function ShopsPage({
   });
   return (
     <>
-      <h1>Shops for the details</h1>
+      <h1 className={ui.pageTitle}>Shops for the details</h1>
       <RegisterPrompt kind="shop" />
-      <form className="wm-search ws-two">
-        <label>
+      <form className={ui.shortSearch}>
+        <label className={ui.searchField}>
           What are you looking for?
-          <select name="category" defaultValue={category} key={category}>
+          <select
+            className={ui.searchInput}
+            name="category"
+            defaultValue={category}
+            key={category}
+          >
             <option value="">All shops</option>
             {categories.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
         </label>
-        <label>
+        <label className={ui.searchField}>
           City
           <input
+            className={ui.searchInput}
             name="city"
             maxLength={100}
             placeholder="All cities"
             defaultValue={query("city")}
           />
         </label>
-        <button className="w-button w-dark">Search</button>
+        <button className={ui.darkButton}>Search</button>
       </form>
       {error && (
-        <p className="wm-status" role="alert">
+        <p className={ui.status} role="alert">
           {error}
         </p>
       )}
       {data && !data.shops.length && (
-        <div className="w-empty">
-          <h2>No shops match yet.</h2>
-          <p>Try another city or type of shop.</p>
+        <div className={ui.empty}>
+          <h2 className={ui.title}>No shops match yet.</h2>
+          <p className="m-[15px]">Try another city or type of shop.</p>
         </div>
       )}
-      <div className="wm-grid">
+      <div className={ui.grid}>
         {data?.shops.map((shop) => (
-          <article className="wm-listing" key={shop.id}>
+          <article className={ui.card} key={shop.id}>
             <CategoryArt
               category={shop.categories[0] ?? ""}
               label={shop.city}
               photo={shop.photo}
             />
-            <div className="wm-listing-copy">
-              <h2>
+            <div className={ui.cardBody}>
+              <h2 className={cn(ui.title, "wrap-anywhere")}>
                 <Link href={`/shops/${shop.id}`}>{shop.name}</Link>
               </h2>
               {shop.description && (
-                <p className="ws-clamp">{shop.description}</p>
+                <p className={cn(ui.cardText, "line-clamp-3")}>
+                  {shop.description}
+                </p>
               )}
-              <p>{shop.categories.join(", ")}</p>
-              <div className="wm-listing-bottom">
-                <strong>
+              <p className={ui.cardText}>{shop.categories.join(", ")}</p>
+              <div className={ui.cardFooter}>
+                <strong className="font-medium">
                   {shop.products} product{shop.products === 1 ? "" : "s"}
                 </strong>
-                <Link className="w-button w-dark" href={`/shops/${shop.id}`}>
+                <Link className={ui.cardButton} href={`/shops/${shop.id}`}>
                   Visit shop
                 </Link>
               </div>

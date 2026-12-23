@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { BusinessKind } from "@acme/api/weddings/marketplace";
 import { categoryKind, serviceKind } from "@acme/api/weddings/marketplace";
 
+import * as ui from "~/app/_components/ui";
 import ListingCard from "../../_components/listing-card";
 import { readShop } from "../../_lib/gateway";
 import { detailsPath, sections } from "../../_lib/sections";
@@ -35,20 +36,20 @@ export default async function ShopPage({ params }: Props) {
   const section = sections[shop.kind];
   return (
     <>
-      <Link className="w-link" href={section.path}>
+      <Link className={ui.textLink} href={section.path}>
         ← {section.all}
       </Link>
-      <h1>{shop.name}</h1>
-      {shop.description && <p className="ws-text">{shop.description}</p>}
-      <p className="ws-text">
+      <h1 className={ui.pageTitle}>{shop.name}</h1>
+      {shop.description && <p className={ui.bodyText}>{shop.description}</p>}
+      <p className={ui.bodyText}>
         {shop.city} · {shop.contact}
       </p>
       {groups.map(
         ({ kind, title }) =>
           of(kind).length > 0 && (
             <section key={kind}>
-              <h2>{title}</h2>
-              <div className="wm-grid">
+              <h2 className={ui.sectionTitle}>{title}</h2>
+              <div className={ui.grid}>
                 {of(kind).map((listing) => (
                   <ListingCard
                     key={listing.id}

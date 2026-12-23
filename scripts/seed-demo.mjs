@@ -1,5 +1,9 @@
 // Creates sample suppliers and listings through the public API, for local demos only.
 // Run: docker compose --profile demo run --rm seed
+// The logins are saved to .seed-data in the project folder, which git ignores.
+import { chown, stat, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
 const base = process.env.SEED_URL ?? "http://localhost:3000";
 const origin = process.env.SEED_ORIGIN ?? base;
 const password = process.env.SEED_DEMO_PASSWORD;
@@ -106,6 +110,153 @@ const suppliers = [
       },
     ],
   },
+  {
+    name: "Lavender Hill Farm",
+    kind: "place",
+    email: "farm@demo.example",
+    city: "Izmir",
+    about:
+      "A working lavender farm with a stone barn and open-air ceremony lawn.",
+    listings: [
+      {
+        title: "Lavender field ceremony",
+        category: "Venues",
+        price: 56000,
+        stock: 1,
+        capacity: 180,
+        description:
+          "Open-air ceremony between the lavender rows, with benches, arch and parking.",
+      },
+      {
+        title: "Restored stone barn",
+        category: "Venues",
+        price: 38000,
+        stock: 1,
+        capacity: 120,
+        description:
+          "A heated stone barn with long tables, a dance floor and a small kitchen.",
+      },
+    ],
+  },
+  {
+    name: "Cave Terrace Weddings",
+    kind: "place",
+    email: "caves@demo.example",
+    city: "Nevsehir",
+    about:
+      "Cave rooms and a valley-view terrace for small weddings in Cappadocia.",
+    listings: [
+      {
+        title: "Sunrise valley terrace",
+        category: "Venues",
+        price: 64000,
+        stock: 1,
+        capacity: 60,
+        description:
+          "A private terrace over the valley for a sunrise ceremony and breakfast.",
+      },
+    ],
+  },
+  {
+    name: "DJ Night Ferry",
+    kind: "performer",
+    email: "dj@demo.example",
+    city: "Istanbul",
+    about:
+      "A wedding DJ mixing Turkish pop, disco and house, with lights and sound included.",
+    listings: [
+      {
+        title: "Six-hour DJ set",
+        category: "DJs",
+        price: 22000,
+        stock: 1,
+        capacity: 1,
+        description:
+          "Dinner music and a full party set, with speakers, lights and a microphone.",
+      },
+    ],
+  },
+  {
+    name: "Aegean Strings Duo",
+    kind: "performer",
+    email: "strings@demo.example",
+    city: "Izmir",
+    about: "Violin and cello for ceremonies, cocktails and quiet dinners.",
+    listings: [
+      {
+        title: "Ceremony music for two strings",
+        category: "Musicians",
+        price: 14000,
+        stock: 2,
+        capacity: 1,
+        description:
+          "One hour of violin and cello, including the entrance and one song you choose.",
+      },
+    ],
+  },
+  {
+    name: "Seven Hills Folk Dancers",
+    kind: "performer",
+    email: "dancers@demo.example",
+    city: "Istanbul",
+    about: "A folk dance group bringing halay, zeybek and horon to weddings.",
+    listings: [
+      {
+        title: "Folk dance show",
+        category: "Dancers",
+        price: 18000,
+        stock: 2,
+        capacity: 1,
+        description:
+          "Eight dancers in regional costume for thirty minutes, then halay with your guests.",
+      },
+    ],
+  },
+  {
+    name: "Atelier Tulip",
+    kind: "shop",
+    email: "dresses@demo.example",
+    city: "Istanbul",
+    about: "Bridal gowns and suits for hire, fitted in our Nisantasi studio.",
+    listings: [
+      {
+        title: "Lace A-line gown",
+        category: "Dresses",
+        price: 12500,
+        stock: 2,
+        capacity: 1,
+        description:
+          "French lace gown with a detachable train, two fittings and cleaning included.",
+      },
+      {
+        title: "Three-piece wool suit",
+        category: "Suits & costumes",
+        price: 5500,
+        stock: 6,
+        capacity: 1,
+        description:
+          "Navy or charcoal suit with waistcoat and tie, with one fitting included.",
+      },
+    ],
+  },
+  {
+    name: "Old Road Classics",
+    kind: "shop",
+    email: "cars@demo.example",
+    city: "Izmir",
+    about: "Lovingly kept classic cars, each hired out with its own driver.",
+    listings: [
+      {
+        title: "1960s white convertible",
+        category: "Vehicles",
+        price: 9500,
+        stock: 1,
+        capacity: 1,
+        description:
+          "A decorated classic convertible with a driver for up to eight hours.",
+      },
+    ],
+  },
 ];
 
 async function call(path, { body, cookie } = {}) {
@@ -127,7 +278,14 @@ async function call(path, { body, cookie } = {}) {
     return { response, data: await response.json() };
   }
 }
-for (const { name, kind, email, about, listings } of suppliers) {
+for (const {
+  name,
+  kind,
+  email,
+  city = "Istanbul",
+  about,
+  listings,
+} of suppliers) {
   let session = await call("auth/sign-up/email", {
     body: { name, email, password },
   });
@@ -153,7 +311,7 @@ for (const { name, kind, email, about, listings } of suppliers) {
         kind,
         description: about,
         contact: email,
-        city: "Istanbul",
+        city,
       })
     ).shop;
   const existing = products.map((product) => product.title);
@@ -167,3 +325,31 @@ for (const { name, kind, email, about, listings } of suppliers) {
       });
   console.log(`${name}: ready (${email})`);
 }
+
+const types = {
+  place: "Places",
+  performer: "Bands and performers",
+  shop: "Shops",
+};
+const lines = [
+  "Demo logins made by scripts/seed-demo.mjs. For local use only.",
+  `Sign in at ${origin}/sign-in`,
+];
+for (const [kind, title] of Object.entries(types)) {
+  lines.push("", title);
+  for (const { name, email } of suppliers.filter((s) => s.kind === kind))
+    lines.push(
+      `  ${name}`,
+      `    email:    ${email}`,
+      `    password: ${password}`,
+    );
+}
+const folder = fileURLToPath(new URL("..", import.meta.url));
+const file = fileURLToPath(new URL("../.seed-data", import.meta.url));
+await writeFile(file, `${lines.join("\n")}\n`, { mode: 0o600 });
+// The container runs as root; hand the file to whoever owns the project.
+if (process.getuid?.() === 0) {
+  const { uid, gid } = await stat(folder);
+  await chown(file, uid, gid);
+}
+console.log("Logins saved to .seed-data");

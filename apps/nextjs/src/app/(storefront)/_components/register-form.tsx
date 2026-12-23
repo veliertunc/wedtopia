@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { BusinessKind } from "@acme/api/weddings/marketplace";
 
 import type { ShopProfile } from "../../dashboard/_components/shop-fields";
+import * as ui from "~/app/_components/ui";
 import { authClient } from "~/auth/client";
 import ShopFields from "../../dashboard/_components/shop-fields";
 import { businessWords } from "../../dashboard/_lib/business";
@@ -71,7 +72,7 @@ export default function RegisterForm({
         </>
       )}
       <form
-        className="ws-form"
+        className={ui.formCard}
         onSubmit={(event) => {
           event.preventDefault();
           void register();
@@ -79,11 +80,12 @@ export default function RegisterForm({
       >
         {!session && (
           <>
-            <h2>Your account</h2>
-            <div className="w-plan-fields">
-              <label>
+            <h2 className={ui.title}>Your account</h2>
+            <div className={ui.fields}>
+              <label className={ui.field}>
                 Your name
                 <input
+                  className={ui.input}
                   required
                   maxLength={100}
                   autoComplete="name"
@@ -91,9 +93,10 @@ export default function RegisterForm({
                   onChange={(e) => setOwner({ ...owner, name: e.target.value })}
                 />
               </label>
-              <label>
+              <label className={ui.field}>
                 Email
                 <input
+                  className={ui.input}
                   required
                   type="email"
                   autoComplete="email"
@@ -103,9 +106,10 @@ export default function RegisterForm({
                   }
                 />
               </label>
-              <label>
+              <label className={ui.field}>
                 Password, at least 8 characters
                 <input
+                  className={ui.input}
                   required
                   type="password"
                   minLength={8}
@@ -119,9 +123,9 @@ export default function RegisterForm({
               </label>
             </div>
             {discordEnabled && (
-              <div className="w-modal-actions">
+              <div className={ui.actions}>
                 <button
-                  className="w-button w-outline"
+                  className={ui.outlineButton}
                   type="button"
                   disabled={busy}
                   onClick={() =>
@@ -137,11 +141,15 @@ export default function RegisterForm({
             )}
           </>
         )}
-        <h2>{words.details}</h2>
+        <h2 className={ui.title}>{words.details}</h2>
         <ShopFields kind={kind} value={shop} onChange={setShop} />
-        {status && <p role="alert">{status}</p>}
-        <div className="w-modal-actions">
-          <button className="w-button w-dark" disabled={busy}>
+        {status && (
+          <p className="text-alert" role="alert">
+            {status}
+          </p>
+        )}
+        <div className={ui.actions}>
+          <button className={ui.darkButton} disabled={busy}>
             {busy ? "Registering…" : "Register"}
           </button>
         </div>

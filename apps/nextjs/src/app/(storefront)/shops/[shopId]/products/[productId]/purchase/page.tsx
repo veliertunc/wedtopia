@@ -4,8 +4,10 @@ import { notFound, redirect } from "next/navigation";
 
 import { money } from "@acme/api/weddings/domain";
 import { categoryKind, priceUnit } from "@acme/api/weddings/marketplace";
+import { cn } from "@acme/ui";
 
 import type { SearchParams } from "../../../../../_lib/gateway";
+import * as ui from "~/app/_components/ui";
 import AddToCartForm from "../../../../../_components/add-to-cart-form";
 import PhotoGallery from "../../../../../_components/photo-gallery";
 import { readProduct, readQuery } from "../../../../../_lib/gateway";
@@ -27,13 +29,13 @@ export default async function PurchaseProductPage({
   const query = await readQuery(searchParams);
   return (
     <>
-      <Link className="w-link" href={`/shops/${shop.id}`}>
+      <Link className={ui.textLink} href={`/shops/${shop.id}`}>
         ← {shop.name}
       </Link>
-      <h1>{listing.title}</h1>
+      <h1 className={ui.pageTitle}>{listing.title}</h1>
       <PhotoGallery photos={listing.photos} title={listing.title} />
-      <p className="ws-text">{listing.description}</p>
-      <p className="ws-text">
+      <p className={cn(ui.bodyText, "not-first:mt-5")}>{listing.description}</p>
+      <p className={ui.bodyText}>
         {money(listing.price)} {priceUnit(listing.category)}
       </p>
       <AddToCartForm

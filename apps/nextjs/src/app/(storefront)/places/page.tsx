@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import type { SearchParams } from "../_lib/gateway";
+import * as ui from "~/app/_components/ui";
 import ListingCard from "../_components/listing-card";
 import { readList, readQuery } from "../_lib/gateway";
 import { RegisterPrompt } from "../../weddings/account-links";
@@ -31,30 +32,33 @@ export default async function PlacesPage({
   ).toString();
   return (
     <>
-      <h1>Places for your ceremony</h1>
+      <h1 className={ui.pageTitle}>Places for your ceremony</h1>
       <RegisterPrompt kind="place" />
-      <form className="wm-search">
-        <label>
+      <form className={ui.search}>
+        <label className={ui.searchField}>
           Ceremony date
           <input
+            className={ui.searchInput}
             type="date"
             name="ceremonyDate"
             min={new Date().toISOString().slice(0, 10)}
             defaultValue={ceremonyDate}
           />
         </label>
-        <label>
+        <label className={ui.searchField}>
           City
           <input
+            className={ui.searchInput}
             name="city"
             maxLength={100}
             placeholder="All cities"
             defaultValue={city}
           />
         </label>
-        <label>
+        <label className={ui.searchField}>
           Guests
           <input
+            className={ui.searchInput}
             type="number"
             name="guests"
             min={1}
@@ -63,20 +67,20 @@ export default async function PlacesPage({
             defaultValue={guests}
           />
         </label>
-        <button className="w-button w-dark">Search</button>
+        <button className={ui.darkButton}>Search</button>
       </form>
       {error && (
-        <p className="wm-status" role="alert">
+        <p className={ui.status} role="alert">
           {error}
         </p>
       )}
       {data && !places.length && (
-        <div className="w-empty">
-          <h2>No places match yet.</h2>
-          <p>Try another city, date or guest count.</p>
+        <div className={ui.empty}>
+          <h2 className={ui.title}>No places match yet.</h2>
+          <p className="m-[15px]">Try another city, date or guest count.</p>
         </div>
       )}
-      <div className="wm-grid">
+      <div className={ui.grid}>
         {places.map((place) => (
           <ListingCard
             key={place.id}

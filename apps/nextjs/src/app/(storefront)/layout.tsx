@@ -1,10 +1,9 @@
 import Link from "next/link";
 
-import StoreHeader from "./_components/store-header";
+import { cn } from "@acme/ui";
 
-import "../weddings/weddings.css";
-import "../weddings/marketplace/marketplace.css";
-import "./storefront.css";
+import * as ui from "~/app/_components/ui";
+import StoreHeader from "./_components/store-header";
 
 export default function StorefrontLayout({
   children,
@@ -12,20 +11,30 @@ export default function StorefrontLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="wedtopia wm-page ws-page">
+    <div className={ui.page}>
       <StoreHeader />
-      <main className="wm-content">{children}</main>
-      <footer className="w-footer">
-        <Link className="w-logo" href="/weddings">
+      <main className={ui.main}>{children}</main>
+      <footer className={ui.footer}>
+        <Link
+          className={cn(ui.logo, "text-[28px] max-[760px]:text-[28px]")}
+          href="/weddings"
+        >
           wedtopia.
         </Link>
-        <p>
+        <p className={ui.footerText}>
           Listings are supplier-entered and not independently verified. No
           payment is collected online.
         </p>
-        <p>
-          Own a business? <Link href="/register">Register it</Link> or{" "}
-          <Link href="/dashboard">open your dashboard</Link>.
+        <p className={ui.footerText}>
+          Own a business?{" "}
+          <Link className="underline" href="/register">
+            Register it
+          </Link>{" "}
+          or{" "}
+          <Link className="underline" href="/dashboard">
+            open your dashboard
+          </Link>
+          .
         </p>
       </footer>
     </div>

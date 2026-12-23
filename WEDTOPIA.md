@@ -52,7 +52,9 @@ Open `http://localhost:3000`. To add sample suppliers, set `SEED_DEMO_PASSWORD` 
 docker compose --profile demo run --rm seed
 ```
 
-This makes `venues@demo.example`, `flowers@demo.example` and `kitchen@demo.example` with that password. Do not run it against a public deployment.
+This registers three places, four bands or performers and four shops with sample listings, and saves their logins to `.seed-data`. They all share the `SEED_DEMO_PASSWORD`. Git and Docker builds ignore the file. Running it again adds only what is missing.
+
+Do not run it against a public deployment.
 
 Ports are published on loopback only. For a public deployment, put an HTTPS reverse proxy in front and set `WEB_URL` and `GATEWAY_URL` to the public addresses. Both must use the same scheme, because the session cookie name depends on it. `POSTGRES_PASSWORD` is only applied when the volume is first created. The Expo app is not containerized.
 
@@ -118,7 +120,7 @@ Model identifiers and cost weights are deployment configuration, not frozen clai
 
 ## Authentication
 
-Browsing is public. Everything else needs an account: people join with an email address and password, or with Discord when both Discord variables are set. Signed-out visitors see **Sign in** and **Register** in the header. `/register` offers a couple account or a business account: a place (`/places/register`), a band or other performer (`/bands/register`) or a shop (`/shops/register`). Each business form creates the account and its business (a `wedding_shops` row) together. An account that owns a business can no longer place orders, and an account that already has wedding requests cannot register one. The business's `kind` sets the wording and default category, not what it may list, and can be changed under Details. The browser signs in on the web app; the gateway validates the same session cookie, so `AUTH_SECRET` and the database must be the same for both. Mobile signs in against the gateway through its own Better Auth client.
+Browsing is public. Everything else needs an account: people join with an email address and password, or with Discord when both Discord variables are set. Signed-out visitors see **Sign in** and **Sign up** in the header; everyone else has a profile menu there with their saved favorites and **Sign out**. Favorites are kept in the browser, not in the account. `/register` offers a couple account or a business account: a place (`/places/register`), a band or other performer (`/bands/register`) or a shop (`/shops/register`). Each business form creates the account and its business (a `wedding_shops` row) together. An account that owns a business can no longer place orders, and an account that already has wedding requests cannot register one. The business's `kind` sets the wording and default category, not what it may list, and can be changed under Details. The browser signs in on the web app; the gateway validates the same session cookie, so `AUTH_SECRET` and the database must be the same for both. Mobile signs in against the gateway through its own Better Auth client.
 
 `AUTH_BASE_URL` is each app's own public origin outside Vercel. Email addresses are not verified and there is no password reset yet, because no email provider is configured. For that reason password and Discord accounts are never merged automatically.
 
@@ -150,6 +152,7 @@ Suppliers see the couple's name with each request. They see the email address on
 
 | Route                                                    | Purpose                                                                            |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/`                                                      | Goes to `/dashboard` for a signed-in business, otherwise to `/weddings`            |
 | `/places`                                                | Ceremony places; filter by `ceremonyDate`, `city` and `guests`                     |
 | `/places/[id]`                                           | One place                                                                          |
 | `/places/[id]/book`                                      | Add the place to the cart; accepts `?ceremonyDate=` and `guests=`                  |

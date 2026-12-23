@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { awaitingShop } from "@acme/api/weddings/marketplace";
 
+import * as ui from "~/app/_components/ui";
 import { useShop } from "../_lib/shop-data";
 import BookingCard from "../../weddings/marketplace/booking-card";
 import DealCard from "../../weddings/marketplace/deal-card";
@@ -23,12 +24,12 @@ export default function OrdersPage() {
         : data;
   return (
     <>
-      <h1>Orders</h1>
-      <div className="wm-tabs">
+      <h1 className={ui.pageTitle}>Orders</h1>
+      <div className="mb-[26px] flex flex-wrap gap-3 max-[550px]:gap-[7px] max-[550px]:[&>.border]:p-3">
         {views.map((value) => (
           <button
             key={value}
-            className={`w-button ${value === view ? "w-dark" : "w-outline"}`}
+            className={value === view ? ui.darkButton : ui.outlineButton}
             aria-pressed={value === view}
             onClick={() => setView(value)}
           >
@@ -36,7 +37,7 @@ export default function OrdersPage() {
           </button>
         ))}
         <button
-          className="w-link"
+          className={ui.textLink}
           disabled={busy}
           onClick={() => void reload()}
         >
@@ -44,11 +45,11 @@ export default function OrdersPage() {
         </button>
       </div>
       {!bookings.length && !deals.length && (
-        <div className="w-empty">
-          <h2>
+        <div className={ui.empty}>
+          <h2 className={ui.title}>
             {view === "To answer" ? "You are all caught up." : "Nothing yet."}
           </h2>
-          <p>New requests from couples appear here.</p>
+          <p className="m-[15px]">New requests from couples appear here.</p>
         </div>
       )}
       {deals.map((deal) => (
