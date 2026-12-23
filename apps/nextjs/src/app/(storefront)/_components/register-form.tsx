@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { BusinessKind } from "@acme/api/weddings/marketplace";
+import { businessProfile } from "@acme/api/weddings/marketplace";
 
 import type { ShopProfile } from "../../dashboard/_components/shop-fields";
 import * as ui from "~/app/_components/ui";
@@ -35,6 +36,14 @@ export default function RegisterForm({
   const [status, setStatus] = useState("");
 
   async function register() {
+    // Checked first, so a mistake here does not leave an account without a business.
+    const profile = businessProfile.safeParse(shop);
+    if (!profile.success) {
+      setStatus(
+        profile.error.issues[0]?.message ?? "Please check the details.",
+      );
+      return;
+    }
     setBusy(true);
     setStatus("");
     try {
@@ -49,7 +58,7 @@ export default function RegisterForm({
           return;
         }
       }
-      await api("shop-register", { kind, ...shop });
+      await api("shop-register", { kind, ...profile.data });
       router.push("/dashboard");
     } catch (error) {
       setStatus((error as Error).message);

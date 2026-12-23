@@ -57,7 +57,7 @@ export default function ShopFields({
         />
       </label>
       <label className={cn(ui.field, "col-span-full")}>
-        About
+        About, at least 20 characters
         <textarea
           className={ui.textarea}
           required

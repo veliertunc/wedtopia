@@ -1,3 +1,5 @@
+import { z } from "zod/v4";
+
 /** What a business mainly offers. It sets the wording; any business can list anything. */
 export const businessKinds = ["place", "performer", "shop"] as const;
 export type BusinessKind = (typeof businessKinds)[number];
@@ -20,6 +22,20 @@ export const liveCategories = [
   ...kindCategories.performer,
   ...kindCategories.shop,
 ] as const;
+/** A text field whose errors people can read. Spaces around the text do not count. */
+export const textField = (label: string, min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min, `${label} needs at least ${min} characters.`)
+    .max(max, `${label} can have at most ${max} characters.`);
+/** The public details of a business. The form checks them before it creates an account. */
+export const businessProfile = z.object({
+  name: textField("The business name", 2, 120),
+  city: textField("City", 2, 100),
+  contact: textField("Public contact", 3, 200),
+  description: textField("About", 20, 2000),
+});
 /** Which part of the site a listing belongs to. */
 export const categoryKind = (category: string): BusinessKind =>
   businessKinds.find((kind) =>

@@ -5,6 +5,7 @@ import {
   allowedDealActions,
   availableUnits,
   bookingTotal,
+  businessProfile,
   canTransition,
   cartTotal,
   checkoutRequest,
@@ -16,6 +17,22 @@ import {
   serviceKind,
 } from "@acme/api/weddings/marketplace";
 
+test("business details give readable errors and ignore padding", () => {
+  const details = {
+    name: "Rose shop",
+    city: "Istanbul",
+    contact: "0212 000 00 00",
+    description: "Bouquets for small weddings.",
+  };
+  assert.equal(businessProfile.safeParse(details).success, true);
+  for (const description of ["Too short", `Too short${" ".repeat(20)}`]) {
+    const result = businessProfile.safeParse({ ...details, description });
+    assert.deepEqual(
+      result.error.issues.map((issue) => issue.message),
+      ["About needs at least 20 characters."],
+    );
+  }
+});
 test("only pending rental requests can change state and only by the proper actor", () => {
   assert.equal(canTransition("pending", "confirmed", "supplier"), true);
   assert.equal(canTransition("pending", "declined", "supplier"), true);

@@ -11,7 +11,12 @@ import {
 
 import type { Database, MarketplaceResult } from "./service-shared";
 import { supplierDeals } from "./deals";
-import { businessKinds, liveCategories } from "./marketplace";
+import {
+  businessKinds,
+  businessProfile,
+  liveCategories,
+  textField,
+} from "./marketplace";
 import { addPhoto, arrangePhotos, withPhotos } from "./photos";
 import { MarketplaceError, reply, today } from "./service-shared";
 
@@ -25,16 +30,11 @@ export const shopActions = [
   "photo-order",
 ];
 
-const profileFields = {
-  name: z.string().trim().min(2).max(120),
-  description: z.string().trim().min(20).max(2000),
-  contact: z.string().trim().min(3).max(200),
-  city: z.string().trim().min(2).max(100),
-};
+const profileFields = businessProfile.shape;
 const productFields = {
-  title: z.string().trim().min(3).max(120),
-  description: z.string().trim().min(20).max(2000),
-  city: z.string().trim().min(2).max(100),
+  title: textField("The name", 3, 120),
+  description: textField("The description", 20, 2000),
+  city: textField("City", 2, 100),
   price: z.number().int().min(1).max(10000000),
   stock: z.number().int().min(1).max(10000),
   capacity: z.number().int().min(1).max(10000),
