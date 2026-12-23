@@ -40,6 +40,8 @@ services:
   # Runs the wedding assistant's model on this computer. Only the gateway talks to it.
   ollama:
     image: ollama/ollama:0.40.14
+    # Cleans up the helper processes that Ollama starts for each model.
+    init: true
     restart: unless-stopped
     environment:
       # One answer at a time and one model in memory, to stay within a small machine.
@@ -54,16 +56,18 @@ services:
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 10s
-      timeout: 5s
+      timeout: 15s
       retries: 10
-      start_period: 10s
+      start_period: 60s
 
-  # Downloads the model once; later starts find it in the volume.
+  # Downloads the model once and loads it; later starts find it in the volume.
   ollama-model:
     image: ollama/ollama:0.40.14
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen3:1.7b}"]
+      MODEL: ${OLLAMA_MODEL:-qwen3:1.7b}
+    # Asking nothing loads the model, so the first couple does not wait for it.
+    entrypoint: ["sh", "-c", 'ollama pull "$$MODEL" && ollama run "$$MODEL" ""']
     depends_on:
       ollama:
         condition: service_healthy

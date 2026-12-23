@@ -177,10 +177,30 @@ test(
     });
     await t.test("nothing found needs no second question", async () => {
       const { ask, asked } = script({ ...search, city: "Ankara" });
-      const advice = await advise(ask);
+      const advice = await advise(ask, "A garden in Ankara");
       assert.deepEqual(advice.suggestions, []);
       assert.deepEqual(advice.missing, ["Venues"]);
       assert.equal(asked.length, 1);
+    });
+    await t.test("cities and days nobody mentioned are ignored", async () => {
+      const later = new Date(Date.now() + 86400000 * 40)
+        .toISOString()
+        .slice(0, 10);
+      const answer = { ...search, city: "Ankara", day: later };
+      const invented = await advise(script(answer, {}).ask);
+      assert.equal(invented.search.city, "Izmir");
+      assert.equal(invented.search.day, day);
+      const said = await advise(
+        script(answer, {}).ask,
+        `A garden in ankara'da on ${later}`,
+      );
+      assert.equal(said.search.city, "Ankara");
+      assert.equal(said.search.day, later);
+      const guests = async (count, message) =>
+        (await advise(script({ ...search, guests: count }, {}).ask, message))
+          .search.guests;
+      assert.equal(await guests(26, "Flowers for 26.06.2030"), 80);
+      assert.equal(await guests(26, "26 guests on 26.06.2030"), 26);
     });
     await t.test("a confirmed day is no longer suggested", async () => {
       const { booking } = await call("reservation", "couple", {

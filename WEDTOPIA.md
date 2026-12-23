@@ -62,7 +62,7 @@ Do not run it against a public deployment.
 
 **Your wedding, imagined** and **Let's dream it up** open a chat that suggests real listings. It needs no key: the `ollama` container runs a small model on this computer, and what couples write stays here unless you also configure paid models. The first start downloads the Ollama image and the model (several GB); until then the chat says that the model is still downloading. Set `OLLAMA_MODEL` in `.env` to use another [Ollama model](https://ollama.com/library), for example a larger one that writes better answers. To leave the container out, set `OLLAMA_URL=` (empty) and stop `ollama`.
 
-Without a graphics card an answer can take a minute or more. With an NVIDIA card, add this to `.env` and start again:
+A graphics card is recommended. On a four-core laptop the model took 2 to 12 seconds per answer on a GTX 1050 (4 GB), but over a minute for one sentence on the processor alone, where the chat may give up waiting. With an NVIDIA card, add this to `.env` and start again:
 
 ```
 COMPOSE_PATH_SEPARATOR=:
@@ -71,7 +71,7 @@ COMPOSE_FILE=compose.yaml:compose.gpu.yaml
 
 How an answer is made:
 
-1. The model turns the couple's message into arguments for the `search_suppliers` tool: categories, city, day, guests, budget and style words. Anything they leave out comes from their plan.
+1. The model turns the couple's message into arguments for the `search_suppliers` tool: categories, city, day, guests, budget and style words. Anything they leave out comes from their plan, and so does a city or day that the model gives but the couple never mentioned.
 2. The gateway runs that tool on its MCP server. It returns published listings that are free on the day, fit the guests and stay within the budget, at most four per category.
 3. The model chooses one offer per category and explains why. It can only choose from the results; names, prices and links come from the database.
 

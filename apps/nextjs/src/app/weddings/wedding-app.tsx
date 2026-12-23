@@ -1264,7 +1264,11 @@ export default function WeddingApp({
                   ref={i === messages.length - 1 ? latestMessage : undefined}
                 >
                   <small className="text-[8px] tracking-[1px] opacity-60">
-                    {m.role === "user" ? "YOU" : (m.model ?? "WEDTOPIA")}
+                    {m.role === "user"
+                      ? "YOU"
+                      : models.length > 1 && m.model
+                        ? m.model
+                        : "WEDTOPIA"}
                   </small>
                   <p className="mt-[5px] text-[12px] leading-[1.8] whitespace-pre-wrap">
                     {m.text}
