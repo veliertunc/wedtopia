@@ -65,7 +65,7 @@ export const rentals: Rental[] = [
     area: "Besiktas",
     price: 140000,
     capacity: 400,
-    image: "photo-1465495976277-4387d4b0e4a6",
+    image: "photo-1519167758481-83f550bb49b3",
     tag: "A little extraordinary",
     description:
       "Historic architecture and an elegant terrace overlooking the Bosphorus.",
